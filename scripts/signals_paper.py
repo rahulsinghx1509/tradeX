@@ -20,6 +20,7 @@ import time as _time
 import _bootstrap  # noqa: F401
 from ema921_paper import SafeNotifier
 
+from app.agent import live as AG
 from app.alerts.telegram import get_notifier
 from app.core.config import get_settings
 from app.core.log_setup import setup_logging
@@ -54,6 +55,8 @@ def main() -> int:
     provider = GrowwProvider(s)
     notifier = SafeNotifier(get_notifier(s))
     state = LE.LiveState()
+    agent_state = AG.AgentState()
+    agent_on = os.environ.get("AGENT_OFF", "").strip() not in ("1", "true", "yes")
     Session = get_sessionmaker()
     log.info("PAPER signal engine started: %s, mode %s. No orders, ever.", ",".join(strategies), a.mode)
     while True:
@@ -61,6 +64,13 @@ def main() -> int:
             client = provider.client()
             with Session() as session:
                 log.info(LE.step(session, client, notifier, strategies, a.mode, state, utc_now()))
+            if agent_on:  # AD-1.1 self-fixing PAPER agent (AGENT_OFF=1 in .env switches it off)
+                with Session() as session:
+                    try:
+                        log.info(AG.step(session, client, notifier, agent_state, utc_now(), state.options))
+                    except Exception:
+                        session.rollback()
+                        log.exception("AD-1.1 agent step crashed; the other strategies go on")
         except ProviderError as exc:
             log.error("Groww unavailable: %s", exc)
         except Exception:
