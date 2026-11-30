@@ -149,6 +149,16 @@ WEEK_LOSS = 6000.0
 KILL_DD = 15000.0
 MAX_CANDIDATES = 4212
 
+# AD-1.1 self-fix (RK 2026-11-30: "if strategy is failing changes it"), fixed before any result.
+# A picked intraday strategy is FAILING once, since it was picked this month, it has at least
+# FAIL_MIN_TRADES trades with net < 0 and PF < FAIL_PF, or its own drawdown reaches FAIL_DD.
+# It is then paused and the best-scored RESERVE (next eligible candidates of the same monthly
+# ranking, an entry type neither active nor paused this month) takes its place. Re-tuning stays monthly.
+FAIL_MIN_TRADES = 8
+FAIL_PF = 0.90
+FAIL_DD = 6000.0
+N_RESERVES = 5
+
 # Pass bar
 ACCOUNT = 100_000.0
 MIN_TRADES = 60

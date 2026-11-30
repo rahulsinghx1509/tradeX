@@ -58,6 +58,10 @@ case "${1:-help}" in
   premium-backtest) script premium_backtest.py "${@:2}" && echo "Report: reports/premium_backtest.md (trades: reports/premium_trades.csv)" ;;
   mr4-load)   script mr4_load.py "${@:2}" ;;
   agent-load) script agent_load.py "${@:2}" ;;
+  agent-status) script agent_live.py status ;;
+  agent-plan) script agent_live.py plan "${@:2}" ;;
+  agent-approve) script agent_live.py approve "${@:2}" ;;
+  agent-reject) script agent_live.py reject "${@:2}" ;;
   agent-backtest) script agent_backtest.py "${@:2}" && echo "Report: reports/agent_backtest.md (trades: reports/agent_trades.csv, picks: reports/agent_picks.csv)" ;;
   pause-live) dc stop collector signals ema-paper && echo "Collector and PAPER engines stopped (no Groww logins). Bring them back with: deploy/tradex.sh start" ;;
   mr4-backtest) script mr4_backtest.py "${@:2}" && echo "Report: reports/mr4_backtest.md" ;;
@@ -115,6 +119,10 @@ Usage: deploy/tradex.sh <command>
   premium-backtest PR-1.0: hedged NIFTY iron fly held overnight (A weekend, B weekly VRP) on NSE daily options 2020-now
   agent-load       AD-1.0: Groww 1-minute NIFTY options that the adaptive agent's intraday signals could trade (resumable)
   agent-backtest   AD-1.0: adaptive agent walk-forward (re-picks from 4,212 strategies monthly, after costs)
+  agent-status     AD-1.1 self-fixing PAPER agent: this month's plan, picks, questions for you, last decisions
+  agent-plan       AD-1.1: build this month's plan now (loads data, then asks you to approve it)
+  agent-approve N  AD-1.1: answer question N with YES (approve a plan / resume after the kill switch)
+  agent-reject N   AD-1.1: answer question N with NO
   risk-sweep   RL-1.0: day/week/per-trade loss limits for ₹1L on ET ATM sell + TP-1.0 (study, reports/risk_sweep.md)
   mr4-load     MR-4: load NIFTY + BANKNIFTY spot, VIX, futures volume and option legs, 3 years (resumable)
   pause-live   stop the collector and PAPER engines (so a long Groww load gets all the logins); start brings them back

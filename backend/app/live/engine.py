@@ -200,7 +200,8 @@ def exit_message(r: SignalTrade) -> str:
         "Paper trade only. No order was placed."])
 
 
-def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None) -> str:
+def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None,
+                    extra: list[str] | None = None) -> str:
     """ONE report for every trade alerted today: the numbered trades, then the 9/21 EMA paper
     engine's 3-mode legs. The headline total adds up EVERY alerted trade (RK 2026-11-03)."""
     lines = [f"{PAPER} · Day report {day:%d %b %Y} · all strategies"]
@@ -209,6 +210,7 @@ def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None)
         lines.append("No numbered trades today.")
         lines += ema_lines
         lines += _total_lines(rows, ema or [])
+        lines += extra or []
         lines.append("Paper trades only. No order was placed.")
         return "\n".join(lines)
     for r in sorted(rows, key=_order):
@@ -219,7 +221,8 @@ def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None)
         lines.append(f"#{label(r)} {r.strategy} · {r.side} {float(r.strike):g} {r.option_type} · "
                      f"{_hm(r.entry_time)} → {out} · {px} · net {_rs(r.net_pnl)}")
     lines.append("")
-    for code in STRATEGIES:
+    codes = list(STRATEGIES) + sorted({r.strategy for r in rows} - set(STRATEGIES))  # + AD-1.1
+    for code in codes:
         rs = [r for r in rows if r.strategy == code]
         if rs:
             nets = [float(r.net_pnl) for r in rs if r.net_pnl is not None]
@@ -227,8 +230,19 @@ def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None)
             lines.append(f"{code}: {len(rs)} trades, {wins} winners, net {_rs(sum(nets))}")
     lines += ema_lines
     lines += _total_lines(rows, ema or [])
+    lines += extra or []
     lines.append("Paper trades only. No order was placed.")
     return "\n".join(lines)
+
+
+def _agent_notes(session: Session, day: date) -> list[str]:
+    """AD-1.1 agent decisions and open questions for the day report (never stops the report)."""
+    try:
+        from app.agent.live import day_notes
+        return day_notes(session, day)
+    except Exception:
+        log.exception("AD-1.1 notes not added to the day report")
+        return []
 
 
 def _ema_lines(ema: list) -> list[str]:
@@ -321,7 +335,7 @@ def step(session: Session, client: Any, notifier: Any, strategies: tuple[str, ..
         if not state.summary_sent:
             rows = list(session.scalars(select(SignalTrade).where(SignalTrade.trade_date == today)))
             ema = list(session.scalars(select(PaperTrade).where(PaperTrade.trade_date == today)))
-            notifier.send(summary_message(today, rows, ema))
+            notifier.send(summary_message(today, rows, ema, _agent_notes(session, today)))
             state.summary_sent = True
             if hasattr(notifier, "send_photo"):  # the same ONE report as a picture
                 try:

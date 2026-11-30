@@ -21,7 +21,6 @@ import pandas as pd
 
 from app import agent as A
 from app.agent import data as D
-from app.agent import intraday as I
 from app.agent import regime as R
 from app.agent import report as RP
 from app.agent import swing as SW
@@ -43,17 +42,9 @@ def main() -> int:
         if vix is None:
             print("WARNING: no India VIX daily candles: every day is NO TRADE (missing data).")
         print("Reading NIFTY 1-minute candles ...", flush=True)
-        sdays = [s for s in I.spot_days(D.spot(session, A.INTRADAY_FIRST, end), skipped)
-                 if s.day >= A.INTRADAY_FIRST]
-        info_i = R.labels(daily, vix, [s.day for s in sdays])
-        panels = D.Panels(session)
-        frames, buf = [], []
-        for n, s in enumerate(sdays, 1):
-            buf += I.day_trades(s, info_i[s.day], panels.panel(s.day), skipped)
-            if n % 100 == 0 or n == len(sdays):
-                frames.append(pd.DataFrame(buf))
-                buf = []
-                print(f"  intraday {n}/{len(sdays)} days ({s.day})", flush=True)
+        itrades, sdays = D.intraday_trades(session, A.INTRADAY_FIRST, end, skipped,
+                                           lambda m: print(m, flush=True))
+        frames = [itrades]
         print("Reading NSE daily option file (fo_daily) ...", flush=True)
         book, s_lo, s_hi = D.fo_book(session)
     swing = []
@@ -82,6 +73,8 @@ def main() -> int:
     plan = {}
     if i_lo is not None and s_lo_m is not None:
         plan["FULL"] = (max(i_lo, s_lo_m) + A.TRAIN_MONTHS, min(i_hi, s_hi_m), ("I", "S"))
+    if "FULL" in plan:
+        plan["FULL + self-fix (AD-1.1)"] = plan["FULL"]
     if i_lo is not None:
         plan["INTRADAY only"] = (i_lo + A.TRAIN_MONTHS, i_hi, ("I",))
     if s_lo_m is not None:
@@ -90,8 +83,9 @@ def main() -> int:
     full_res = None
     for name, (first, last, tracks) in plan.items():
         print(f"Walk-forward {name}: {first} to {last} ...", flush=True)
-        res = W.run(trades, first, last, "net", tracks)
-        res2 = W.run(trades, first, last, "net_2x", tracks)
+        fix = name.startswith("FULL + self-fix")
+        res = W.run(trades, first, last, "net", tracks, self_fix=fix)
+        res2 = W.run(trades, first, last, "net_2x", tracks, self_fix=fix)
         rows[name] = W.summarize(res, res2)
         rows[name]["span"] = f"{first} to {last}"
         if name == "FULL":

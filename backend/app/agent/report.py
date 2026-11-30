@@ -73,15 +73,18 @@ def to_markdown(rows: dict[str, dict], meta: dict, upcoming: list[dict], generat
           f"| Net w/o best {A.DROP_BEST} | Every year > 0? | Months > 0 |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, s in rows.items():
-        label = f"**{name}**" if name == "FULL" else name
+        judged = name == "FULL" or name.startswith("FULL + self-fix")
+        label = f"**{name}**" if judged else name
         if not s["trades"]:
             L.append(f"| {label} | {s.get('span', '')} | **FAIL** (no trades) |" + " – |" * 8)
             continue
-        verdict = f"**{s['verdict']}**" if name == "FULL" else f"{s['verdict']} (info)"
+        verdict = f"**{s['verdict']}**" if judged else f"{s['verdict']} (info)"
         L.append(f"| {label} | {s.get('span', '')} | {verdict} | {s['trades']} | {_r(s['net'])} | "
                  f"{_pf(s['pf'])} | {_r(s['max_dd'])} | {_r(s['net_2x'])} | {_r(s['net_drop'])} | "
                  f"{'yes' if s['checks']['years'] else 'no'} | {s['months_pos']}/{s['months_traded']} |")
-    L += ["", "FULL = intraday + swing together, the only judged row. Bar (all seven needed): "
+    L += ["", "FULL = intraday + swing together (AD-1.0 verdict). FULL + self-fix = the same with the "
+          "AD-1.1 rule that pauses a failing pick and swaps in a reserve mid-month (verdict for the "
+          "live self-fixing agent). Other rows are information. Bar (all seven needed): "
           + "; ".join(CHECKS.values()) + ".", ""]
     full = rows.get("FULL", {})
     if full.get("trades"):
@@ -89,14 +92,15 @@ def to_markdown(rows: dict[str, dict], meta: dict, upcoming: list[dict], generat
         L.append("FULL: " + ("all checks passed." if not fails else "failed: " + "; ".join(fails) + "."))
         L.append("")
     L += ["## Detail", "", "| Row | Win % | Gross (before costs) | Costs | Net | Avg / trade | "
-          "No-trade months | Kill switch | Intraday net (trades) | Swing net (trades) |",
-          "|---|---|---|---|---|---|---|---|---|---|"]
+          "No-trade months | Kill switch | Self-fix swaps | Intraday net (trades) | Swing net (trades) |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, s in rows.items():
         if not s["trades"]:
             continue
         cell = _track_cell(s["by_track"])
         L.append(f"| {name} | {s['win'] * 100:.0f} | {_r(s['gross'])} | {_r(s['costs'])} | {_r(s['net'])} | "
-                 f"{_r(s['avg'])} | {s['months_none']} | {s['kills']} | {cell('I')} | {cell('S')} |")
+                 f"{_r(s['avg'])} | {s['months_none']} | {s['kills']} | {s.get('swaps', 0)} | "
+                 f"{cell('I')} | {cell('S')} |")
     L += ["", "## Net by calendar year (trades)", ""]
     years = sorted({y for s in rows.values() if s["trades"] for y in s["years"]})
     L += ["| Row | " + " | ".join(map(str, years)) + " |", "|---|" + "---|" * len(years)]

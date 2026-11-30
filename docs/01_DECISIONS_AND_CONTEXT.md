@@ -796,3 +796,20 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   Result pending.
 - If FULL passes: PAPER signals from the agent's latest picks in the daily report, after RK
   approves. If it fails: recorded as failed, not tuned. Never real orders.
+
+### 30a. AD-1.1 self-fixing PAPER agent (2026-11-30)
+
+- **RK, 2026-11-30:** "make it like agentic AI where it asks and takes decisions and then
+  executes; if a strategy is failing, change it as per requirement"; "I want it for paper for now".
+- **Built** (`backend/app/agent/live.py`, runs inside the `signals` service; `AGENT_OFF=1` in .env
+  switches it off): monthly PLAN (AD-1.0 scoring on the last 6 months, 3 active picks + 5
+  reserves), a QUESTION asking RK to approve it (`tradex.sh agent-approve N` / `agent-reject N`;
+  no answer = NO TRADE), live PAPER trades on closed 1-minute candles with trade IDs in
+  `signal_trades` (strategy `AD-1.1`), and SELF-FIX: a pick with >= 8 trades since it was picked,
+  net < 0 and PF < 0.90, or a ₹6,000 drawdown of its own, is paused and the best reserve of an
+  entry type not yet used this month replaces it. Kill switch at ₹15k drawdown asks RK to resume.
+  Every decision goes to `agent_events` and the 15:05 day report; `tradex.sh agent-status` shows
+  plan, picks, questions and the last decisions.
+- The self-fix rule is also in the walk-forward backtest as the row "FULL + self-fix (AD-1.1)",
+  judged on the same bar, so we can see whether swapping helps or hurts.
+- Not live yet: swing picks (they are priced on day closes). Never real orders.

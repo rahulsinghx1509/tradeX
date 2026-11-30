@@ -248,3 +248,147 @@ def test_panels_read_option_opens_from_the_database(session):
     arr = p.panel(D0)("CE", 22000)
     assert arr[0] == 100.0 and arr[5] == 105.0 and np.isnan(arr[2])
     assert p.panel(D0)("PE", 22000) is None
+
+
+# ----------------------------------------------------------------------------- AD-1.1
+def test_failing_rule():
+    assert not W.failing([-100.0] * 7)  # too few trades, small drawdown
+    assert W.failing([-100.0] * 8)  # 8 trades, net < 0, PF 0
+    assert W.failing([500.0, -3000.0, -3500.0])  # drawdown >= 6,000
+    assert not W.failing([300.0, -200.0] * 5)  # profitable
+
+
+def test_walk_forward_self_fix_swaps_in_a_reserve():
+    rows = []
+    for d in pd.bdate_range("2024-01-01", "2024-07-31"):
+        good_train = d.month < 7
+        rows.append({"base": "I|ORB|0.25%|2R|EOD|BUY_ATM", "family": "ORB", "entry_day": d.date(),
+                     "net": (600.0 + 10 * (d.day % 3)) if good_train else -400.0})
+        rows.append({"base": "I|EMA|0.25%|2R|EOD|BUY_ATM", "family": "EMA", "entry_day": d.date(),
+                     "net": 200.0 + 10 * (d.day % 3) if d.day % 5 else -150.0})
+    t = _trades(rows)
+    t.loc[t["family"] == "EMA", "entry_time"] += timedelta(hours=2)  # after ORB's trade closes
+    t.loc[t["family"] == "EMA", "exit_time"] += timedelta(hours=2)
+    old = A.PICK_INTRADAY
+    A.PICK_INTRADAY = 1
+    try:
+        plain = W.run(t, pd.Period("2024-07", "M"), pd.Period("2024-07", "M"))
+        fixed = W.run(t, pd.Period("2024-07", "M"), pd.Period("2024-07", "M"), self_fix=True)
+    finally:
+        A.PICK_INTRADAY = old
+    assert plain.swaps == 0 and set(plain.trades["family"]) == {"ORB"}
+    assert fixed.swaps == 1 and set(fixed.trades["family"]) == {"ORB", "EMA"}
+    assert fixed.trades["pnl"].sum() > plain.trades["pnl"].sum()
+    assert fixed.months[0]["swaps"]
+
+
+class FakeOptions:
+    """LiveOptions stand-in: every strike's option opens at 100 + 0.5 x (NIFTY - 22000) for CE."""
+
+    def __init__(self, day, path):
+        self.day, self.path, self.as_of = day, path, None
+
+    def expiries(self):
+        return [self.day + timedelta(days=2)]
+
+    def contract(self, expiry, strike, kind):
+        return f"NSE-NIFTY-X-{strike:g}-{kind}"
+
+    def minutes(self, symbol, day):
+        strike, kind = float(symbol.split("-")[-2]), symbol.split("-")[-1]
+        t0 = pd.Timestamp(datetime.combine(day, datetime.min.time()), tz=IST) + timedelta(hours=9, minutes=15)
+        sign = 1 if kind == "CE" else -1
+        px = np.maximum(5.0, 100 + 0.5 * sign * (self.path - strike))
+        return pd.DataFrame({"time": [t0 + timedelta(minutes=i) for i in range(375)], "open": px})
+
+
+def _seed_spot(session, day, path):
+    from app.ema921 import store as S
+    from app.providers.base import Candle
+    t0 = pd.Timestamp(datetime.combine(day, datetime.min.time()), tz=IST) + timedelta(hours=9, minutes=15)
+    S.save_minutes(session, "NSE-NIFTY", day, [
+        Candle(time=(t0 + timedelta(minutes=i)).tz_convert("UTC").to_pydatetime(), open=float(p),
+               high=float(p) + 2, low=float(p) - 2, close=float(p)) for i, p in enumerate(path)])
+    session.commit()
+
+
+def test_live_agent_asks_trades_and_closes(session, monkeypatch):
+    from app.agent import data as AD
+    from app.agent import live as AG
+    from app.db.models import AgentPlan, SignalTrade
+
+    day = date(2026, 12, 1)  # a Tuesday
+    path = np.full(375, 22000.0)
+    path[40:] = 22060.0  # ORB long signal on the bar closing at minute 45
+    path[200:] = 21990.0  # stop (0.25% = 55 points below 22060) hit at minute 200
+    _seed_spot(session, day, path)
+    days = pd.bdate_range("2026-06-01", "2026-11-30")
+    c = pd.Series(22000.0 + np.arange(len(days)), index=days)
+    monkeypatch.setattr(AD, "daily", lambda s: (pd.DataFrame({"high": c + 50, "low": c - 50, "close": c}),
+                                                pd.Series(14.0 + 0.01 * np.arange(len(days)), index=days)))
+    now = lambda hh, mm: datetime(2026, 12, 1, hh, mm, 5, tzinfo=IST)  # noqa: E731
+    pick = {"base": "I|ORB|0.25%|NONE|EOD|BUY_ATM", "regime": "ANY", "track": "I", "family": "ORB",
+            "score": 3.0, "train_n": 40, "train_net": 9000.0, "train_pf": 1.5}
+    plan = AgentPlan(month="2026-12", status="PENDING",
+                     picks={"active": [pick], "reserves": [], "paused": []}, created_at=now(8, 0))
+    session.add(plan)
+    q = AG.note(session, now(8, 0), "QUESTION", "approve?", action="APPROVE_PLAN", plan_id=1)
+    session.commit()
+    sent = []
+    notifier = type("N", (), {"send": lambda self, m: sent.append(m)})()
+    st = AG.AgentState()
+    opts = FakeOptions(day, path)
+    assert "waiting for RK" in AG.step(session, None, notifier, st, now(10, 0), opts)
+    assert "approved" in AG.answer(session, q.id, True, now(9, 0))
+    out = AG.step(session, None, notifier, st, now(10, 0), opts)  # minute 45 = 10:00
+    assert "opened" in out, out
+    r = session.scalar(select_ad(SignalTrade))
+    assert r.trade_no == "20261201-01" and r.side == "BUY" and r.option_type == "CE"
+    assert "position open" in AG.step(session, None, notifier, st, now(11, 0), opts)
+    out = AG.step(session, None, notifier, st, now(12, 40), opts)  # minute 205
+    assert "closed" in out, out
+    session.refresh(r)
+    assert r.status == "CLOSED" and r.exit_reason == "STOP" and r.net_pnl < 0
+    assert any("ENTRY · AD-1.1" in m for m in sent) and any("EXIT · AD-1.1" in m for m in sent)
+    notes = AG.day_notes(session, day)
+    assert any("Plan #" in x for x in notes)
+    assert "Questions waiting for you" in AG.status_text(session, day)
+
+
+def select_ad(model):
+    from sqlalchemy import select
+    return select(model).where(model.strategy == "AD-1.1")
+
+
+def test_self_fix_pauses_failing_pick(session):
+    from app.agent import live as AG
+    from app.db.models import AgentPlan, SignalTrade
+
+    a = {"base": "I|ORB|0.25%|NONE|EOD|BUY_ATM", "regime": "ANY", "family": "ORB", "train_n": 20,
+         "train_net": 1.0, "train_pf": 1.3, "score": 2.0, "track": "I"}
+    b = dict(a, base="I|MACD|0.25%|NONE|EOD|BUY_ATM", family="MACD")
+    t0 = datetime(2026, 12, 1, 4, 0, tzinfo=IST)
+    plan = AgentPlan(month="2026-12", status="APPROVED", picks={"active": [a], "reserves": [b], "paused": []},
+                     created_at=t0, decided_at=t0)
+    session.add(plan)
+    for i in range(8):
+        session.add(SignalTrade(strategy="AD-1.1", trade_no=f"20261202-{i:02d}", trade_date=date(2026, 12, 2),
+                                mode="P1", signal_time=t0 + timedelta(hours=i + 1), direction=1, side="BUY",
+                                option_type="CE", strike=22000, expiry_date=date(2026, 12, 3),
+                                groww_symbol="x", lot_size=65, entry_time=t0, entry_price=100, entry_fill=100,
+                                exit_plan=f"pick={AG._key(a)};legs=CE:22000:1;e=10", status="CLOSED",
+                                net_pnl=-300, created_at=t0 + timedelta(hours=1)))
+    session.commit()
+    msg = AG.self_fix(session, plan, AG._key(a), t0 + timedelta(days=1))
+    assert msg and "MACD" in msg
+    assert [p["family"] for p in plan.picks["active"]] == ["MACD"]
+    assert plan.picks["paused"][0]["family"] == "ORB"
+
+
+def test_plan_with_no_data_is_no_trade(session):
+    from app.agent import data as AD
+    from app.agent import live as AG
+    AD_daily = AD.daily
+    plan = AG.make_plan(session, None, "2026-12", datetime(2026, 12, 1, 8, 0, tzinfo=IST))
+    assert plan.status == "APPROVED" and plan.picks["active"] == []
+    assert AD_daily is AD.daily

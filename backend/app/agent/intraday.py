@@ -54,10 +54,13 @@ class SpotDay:
     macd_sig: np.ndarray = field(default=None, repr=False)
 
 
-def spot_days(spot: pd.DataFrame, skipped: dict[str, int] | None = None) -> list[SpotDay]:
+def spot_days(spot: pd.DataFrame, skipped: dict[str, int] | None = None,
+              live_day: date | None = None, live_upto: int | None = None) -> list[SpotDay]:
     """NIFTY 1m (columns time, open, high, low, close) -> complete days with indicators.
 
-    A day with any missing minute in 09:15-15:29 is left out (as every earlier backtest)."""
+    A day with any missing minute in 09:15-15:29 is left out (as every earlier backtest).
+    Live (AD-1.1): `live_day` is kept with only its first `live_upto` closed minutes; later
+    minutes are NaN, so no signal or exit can use a candle that has not closed yet."""
     sk = skipped if skipped is not None else {}
     if spot.empty:
         return []
@@ -69,7 +72,15 @@ def spot_days(spot: pd.DataFrame, skipped: dict[str, int] | None = None) -> list
     for d, g in df.groupby("day", sort=True):
         g = g.drop_duplicates("i", keep="last").set_index("i").reindex(range(N_MIN))
         arr = {k: g[k].to_numpy(dtype=float) for k in ("open", "high", "low", "close")}
-        if any(np.isnan(v).any() for v in arr.values()):
+        if d == live_day and live_upto is not None:
+            for v in arr.values():
+                v[live_upto:] = np.nan
+            if live_upto < 1 or any(np.isnan(v[:live_upto]).any() for v in arr.values()):
+                sk["live: NIFTY minute missing today"] = 1
+                continue
+        elif live_day is not None and d > live_day:
+            continue
+        elif any(np.isnan(v).any() for v in arr.values()):
             sk["intraday: day with a missing NIFTY minute"] = sk.get(
                 "intraday: day with a missing NIFTY minute", 0) + 1
             continue
@@ -109,7 +120,7 @@ def supertrend(h: np.ndarray, low: np.ndarray, c: np.ndarray, n: int = A.ST_ATR,
                mult: float = A.ST_MULT) -> np.ndarray:
     """Supertrend direction per bar (+1 up, -1 down, NaN during warm-up). Wilder ATR."""
     prev_c = np.concatenate([[np.nan], c[:-1]])
-    tr = np.nanmax(np.vstack([h - low, np.abs(h - prev_c), np.abs(low - prev_c)]), axis=0)
+    tr = np.fmax(np.fmax(h - low, np.abs(h - prev_c)), np.abs(low - prev_c))  # NaN-safe max
     atr = pd.Series(tr).ewm(alpha=1 / n, adjust=False).mean().to_numpy()
     hl2 = (h + low) / 2
     up_basic, dn_basic = hl2 + mult * atr, hl2 - mult * atr

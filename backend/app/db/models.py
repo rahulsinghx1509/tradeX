@@ -430,3 +430,33 @@ class StockFetch(Base):
     status: Mapped[str] = mapped_column(String(10))  # OK / EMPTY / PARTIAL / ERROR
     error: Mapped[str | None] = mapped_column(String(300))
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AgentPlan(Base):
+    """AD-1.1: the agent's strategy plan for one month (its picks and reserves, as JSON).
+    PENDING until RK approves it (`tradex.sh agent-approve <question>`); PAPER only."""
+
+    __tablename__ = "agent_plans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    month: Mapped[str] = mapped_column(String(7), index=True)  # 2026-12
+    status: Mapped[str] = mapped_column(String(10))  # PENDING / APPROVED / REJECTED / REPLACED
+    picks: Mapped[dict] = mapped_column(JSON)  # {"active": [...], "reserves": [...], "paused": [...]}
+    note: Mapped[str | None] = mapped_column(String(300))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AgentEvent(Base):
+    """AD-1.1 decision journal: every plan, switch, pause, kill and question, in plain words.
+    A QUESTION row stays OPEN until RK answers it with a server command."""
+
+    __tablename__ = "agent_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    kind: Mapped[str] = mapped_column(String(10))  # PLAN / QUESTION / ANSWER / SWITCH / KILL / INFO
+    text: Mapped[str] = mapped_column(String(500))
+    action: Mapped[str | None] = mapped_column(String(20))  # APPROVE_PLAN / RESUME (questions)
+    plan_id: Mapped[int | None] = mapped_column(Integer)
+    answer: Mapped[str | None] = mapped_column(String(10))  # OPEN / APPROVED / REJECTED

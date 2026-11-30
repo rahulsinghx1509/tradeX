@@ -80,3 +80,23 @@ def fo_book(session: Session, first: date = A.SWING_FIRST) -> tuple[PE.Book | No
 
 def days_of(spot_days: list[I.SpotDay], start: date, end: date) -> Iterator[I.SpotDay]:
     return (s for s in spot_days if start <= s.day <= end)
+
+
+def intraday_trades(session: Session, start: date, end: date, skipped: dict[str, int],
+                    log=print) -> tuple[pd.DataFrame, list[I.SpotDay]]:
+    """Every intraday base trade from start to end (shared by agent-backtest and AD-1.1 plans)."""
+    from app.agent import regime as R
+
+    dly, vix = daily(session)
+    sdays = [s for s in I.spot_days(spot(session, start, end), skipped) if start <= s.day <= end]
+    info = R.labels(dly, vix, [s.day for s in sdays])
+    panels = Panels(session)
+    frames, buf = [], []
+    for n, s in enumerate(sdays, 1):
+        buf += I.day_trades(s, info[s.day], panels.panel(s.day), skipped)
+        if n % 100 == 0 or n == len(sdays):
+            frames.append(pd.DataFrame(buf))
+            buf = []
+            log(f"  intraday {n}/{len(sdays)} days ({s.day})")
+    frames = [f for f in frames if not f.empty]
+    return (pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()), sdays

@@ -71,6 +71,38 @@ def train_stats(train: pd.DataFrame, col: str) -> pd.DataFrame:
     return s
 
 
+def reserves(stats: pd.DataFrame, picks: list[dict], n: int = A.N_RESERVES) -> list[dict]:
+    """The next-best eligible intraday candidates after the picks (AD-1.1 replacements)."""
+    if stats.empty:
+        return []
+    taken = {(p["base"], p["regime"]) for p in picks}
+    ok = stats[stats["eligible"] & (stats["track"] == "I")].sort_values(["score", "n"], ascending=False)
+    out = []
+    for r in ok.itertuples(index=False):
+        if (r.base, r.regime) in taken:
+            continue
+        out.append({"base": r.base, "regime": r.regime, "track": "I", "score": float(r.score),
+                    "train_n": int(r.n), "train_net": float(r.net), "train_pf": float(r.pf),
+                    "family": r.family})
+        if len(out) >= n:
+            break
+    return out
+
+
+def failing(pnls: list[float]) -> bool:
+    """AD-1.1: is a picked strategy failing on its trades since it was picked?"""
+    if not pnls:
+        return False
+    eq = np.cumsum(pnls)
+    dd = float((np.maximum.accumulate(np.concatenate([[0.0], eq]))[1:] - eq).max())
+    if dd >= A.FAIL_DD:
+        return True
+    if len(pnls) < A.FAIL_MIN_TRADES:
+        return False
+    x = pd.Series(pnls)
+    return bool(x.sum() < 0 and _pf(x) < A.FAIL_PF)
+
+
 def select(stats: pd.DataFrame, tracks=("I", "S")) -> list[dict]:
     """Best eligible candidates: distinct entry types (intraday), distinct holdings (swing)."""
     picks: list[dict] = []
@@ -86,7 +118,8 @@ def select(stats: pd.DataFrame, tracks=("I", "S")) -> list[dict]:
                 continue
             seen.add(r.family)
             picks.append({"base": r.base, "regime": r.regime, "track": track, "score": float(r.score),
-                          "train_n": int(r.n), "train_net": float(r.net), "train_pf": float(r.pf)})
+                          "train_n": int(r.n), "train_net": float(r.net), "train_pf": float(r.pf),
+                          "family": r.family})
             if len(seen) >= limit:
                 break
     return picks
@@ -98,6 +131,7 @@ class Result:
     months: list[dict] = field(default_factory=list)
     kills: int = 0
     blocked: dict[str, int] = field(default_factory=dict)
+    swaps: int = 0
 
 
 def _week(d: date) -> tuple[int, int]:
@@ -106,16 +140,24 @@ def _week(d: date) -> tuple[int, int]:
 
 
 def execute(month_trades: pd.DataFrame, picks: list[dict], col: str, state: dict,
-            blocked: dict[str, int]) -> list[dict]:
+            blocked: dict[str, int], spare: list[dict] | None = None,
+            log: list[str] | None = None) -> list[dict]:
     """Walk the picked candidates' trades of one month in time order under the account rules.
-    `state` carries equity, peak and realised P&L by day/week across months."""
+    `state` carries equity, peak and realised P&L by day/week across months.
+    With `spare` (AD-1.1 self-fix) a failing intraday pick is paused and the first reserve of an
+    entry type not already active replaces it; `log` collects what happened, in words."""
     if not picks or month_trades.empty:
         return []
+    everyone = list(picks) + list(spare or [])
+    key = lambda p: f"{p['base']}@{p['regime']}"  # noqa: E731
+    active = {key(p) for p in picks}
+    queue = [p for p in (spare or [])]
+    results: dict[str, list[float]] = {key(p): [] for p in everyone}
     parts = []
-    for rank, p in enumerate(picks):
+    for rank, p in enumerate(everyone):
         sub = month_trades[(month_trades["base"] == p["base"]) & month_trades[p["regime"]]]
         if not sub.empty:
-            parts.append(sub.assign(rank=rank, regime=p["regime"]))
+            parts.append(sub.assign(rank=rank, regime=p["regime"], pick=key(p)))
     if not parts:
         return []
     cand = pd.concat(parts).sort_values(["entry_time", "rank"])
@@ -124,12 +166,32 @@ def execute(month_trades: pd.DataFrame, picks: list[dict], col: str, state: dict
     killed = False
     pending: list[dict] = []  # executed, not yet closed (realised at exit_time)
 
+    paused: set[str] = set()
+
+    def swap(k: str, when) -> None:
+        active.discard(k)
+        paused.add(k)
+        fams = {p["family"] for p in everyone if key(p) in active or key(p) in paused}
+        for i, p in enumerate(queue):
+            if p.get("family") not in fams:
+                active.add(key(queue.pop(i)))
+                state["swaps"] = state.get("swaps", 0) + 1
+                if log is not None:
+                    log.append(f"{pd.Timestamp(when):%Y-%m-%d %H:%M} paused {k} -> {key(p)}")
+                return
+        if log is not None:
+            log.append(f"{pd.Timestamp(when):%Y-%m-%d %H:%M} paused {k}, no reserve left")
+
     def realise(now):
         nonlocal pending
         still = []
         for t in sorted(pending, key=lambda x: x["exit_time"]):
             if t["exit_time"] <= now:
                 v = t["pnl"]
+                if spare is not None and t["track"] == "I":
+                    results[t["pick"]].append(v)
+                    if t["pick"] in active and failing(results[t["pick"]]):
+                        swap(t["pick"], t["exit_time"])
                 state["equity"] += v
                 state["peak"] = max(state["peak"], state["equity"])
                 state["day"][t["exit_day"]] = state["day"].get(t["exit_day"], 0.0) + v
@@ -142,6 +204,8 @@ def execute(month_trades: pd.DataFrame, picks: list[dict], col: str, state: dict
     for r in cand.to_dict("records"):
         now = r["entry_time"]
         realise(now)
+        if r["pick"] not in active:
+            continue
         if killed:
             blocked["kill switch"] = blocked.get("kill switch", 0) + 1
             continue
@@ -175,24 +239,27 @@ def execute(month_trades: pd.DataFrame, picks: list[dict], col: str, state: dict
 
 
 def run(trades: pd.DataFrame, first_month: pd.Period, last_month: pd.Period, col: str = "net",
-        tracks=("I", "S")) -> Result:
+        tracks=("I", "S"), self_fix: bool = False) -> Result:
     """The agent from first_month (needs TRAIN_MONTHS before it) to last_month."""
     t = trades[trades["track"].isin(tracks)]
-    state = {"equity": 0.0, "peak": 0.0, "day": {}, "week": {}, "kills": 0}
+    state = {"equity": 0.0, "peak": 0.0, "day": {}, "week": {}, "kills": 0, "swaps": 0}
     out_trades: list[dict] = []
     months: list[dict] = []
     blocked: dict[str, int] = {}
     m = first_month
     while m <= last_month:
         train = t[(t["month"] >= m - A.TRAIN_MONTHS) & (t["month"] < m)]
-        picks = select(train_stats(train, col), tracks)
-        done = execute(t[t["month"] == m], picks, col, state, blocked)
+        stats = train_stats(train, col)
+        picks = select(stats, tracks)
+        spare = reserves(stats, picks) if self_fix and "I" in tracks else None
+        notes: list[str] = []
+        done = execute(t[t["month"] == m], picks, col, state, blocked, spare, notes)
         out_trades += done
         months.append({"month": str(m), "picks": picks, "trades": len(done),
-                       "net": float(sum(x["pnl"] for x in done))})
+                       "net": float(sum(x["pnl"] for x in done)), "swaps": notes})
         m += 1
     df = pd.DataFrame(out_trades)
-    return Result(df, months, state["kills"], blocked)
+    return Result(df, months, state["kills"], blocked, state["swaps"])
 
 
 def next_picks(trades: pd.DataFrame, month: pd.Period, col: str = "net", tracks=("I", "S")) -> list[dict]:
@@ -231,7 +298,7 @@ def summarize(res: Result, res_2x: Result | None) -> dict:
         "years": {int(y): (float(r["sum"]), int(r["count"])) for y, r in years.iterrows()},
         "months_traded": len(traded_months), "months_pos": pos_months,
         "months_none": sum(1 for m in res.months if not m["picks"]),
-        "kills": res.kills, "blocked": res.blocked, "months": res.months,
+        "kills": res.kills, "blocked": res.blocked, "months": res.months, "swaps": res.swaps,
         "by_track": df.groupby("track", observed=True)["pnl"].agg(["sum", "count"]).to_dict("index"),
     }
     out["checks"] = {
