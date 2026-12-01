@@ -860,7 +860,33 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   of traded months net > 0. Eight strategies are judged, so a PASS could be luck: PAPER first,
   after RK approves. A FAIL is recorded, not tuned.
 - Commands: `tradex.sh fo-history --from 2026-11-01` (top-up), then `tradex.sh classic-backtest`
-  (reports/classic_backtest.md + classic_trades.csv). Result pending.
+  (reports/classic_backtest.md + classic_trades.csv).
+- **Result (RK's server run 2026-12-01): ALL 8 FAIL.** Not tuned.
+
+  | Row | Trades | Net | PF | Max DD | Net 2x slip | Net w/o best 5 | Months up |
+  |---|---|---|---|---|---|---|---|
+  | LC long call (breakout up) | 137 | +₹115,496 | 1.23 | ₹105,697 | +₹90,825 | -₹99,869 | 42% of 60 |
+  | LP long put (breakdown) | 74 | -₹144,934 | 0.63 | ₹184,814 | -₹157,988 | -₹281,544 | 28% of 43 |
+  | BCS bull call spread | 137 | -₹26,939 | 0.86 | ₹54,481 | -₹69,457 | -₹66,500 | 38% of 60 |
+  | BPS bear put spread | 74 | -₹59,236 | 0.58 | ₹62,590 | -₹81,987 | -₹94,088 | 33% of 43 |
+  | LSD long straddle (VIX < HV20) | 86 | -₹59,038 | 0.84 | ₹152,281 | -₹92,147 | -₹218,209 | 39% of 36 |
+  | LSG long strangle (VIX < HV20) | 86 | -₹61,718 | 0.82 | ₹135,393 | -₹85,593 | -₹211,411 | 33% of 36 |
+  | HSD hedged short straddle (iron fly) | 304 | -₹239,738 | 0.47 | ₹245,875 | -₹399,055 | -₹269,025 | 28% of 76 |
+  | HSG hedged short strangle (iron condor) | 306 | -₹213,301 | 0.62 | ₹230,257 | -₹338,758 | -₹250,885 | 39% of 77 |
+
+  No row had every calendar year above zero.
+- Reading:
+  - LC is the only row that made money. It passes PF (1.23) and 2x slippage, but the whole
+    profit comes from about 5 big trades (-₹99.9k without them). Its drawdown was ₹1.06L,
+    more than the ₹1L account, it lost in at least one year, and only 42% of months were up.
+    That is a lottery-ticket profile, not a tradable edge at ₹1L.
+  - LP and BPS lost heavily: buying puts on breakdowns did not pay over 2020-2026.
+  - BCS lost even though LC won: the short call capped the few big wins that LC depended on.
+  - Long straddles and strangles lost when VIX was below HV20. Cheap-looking volatility
+    still lost to 3 days of time decay and costs.
+  - Hedged short straddles and strangles held 3 days lost the most (PF 0.47 and 0.62). This
+    matches every earlier premium-selling test at 1 lot (ST-1.0, IC-1.0, CS-1.0, TH-A, TH-B).
+  - Covered call and protective put were not tested (see above).
 
 ## 32. DX-1.0: why every strategy has failed (2026-12-01)
 
