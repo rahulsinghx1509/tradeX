@@ -819,3 +819,34 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
 - The self-fix rule is also in the walk-forward backtest as the row "FULL + self-fix (AD-1.1)",
   judged on the same bar, so we can see whether swapping helps or hurts.
 - Not live yet: swing picks (they are priced on day closes). Never real orders.
+
+## 31. CL-1.0: RK's classic option strategy list (2026-12-01)
+
+- **RK, 2026-12-01:** "Bull Call Spread, Bear Put Spread, Long Call / Long Put; Long Straddle,
+  Long Strangle; Short Straddle / Short Strangle, Covered Call & Protective Put. Can we test these
+  strategies." Backtest only, no PAPER or real orders.
+- **Already covered by earlier tests (not re-run):** debit spreads intraday (DS-1.0, §26 FAIL),
+  credit spreads (CS-1.0 FAIL), hedged short straddle = iron fly intraday (ST-1.0 §21 FAIL) and
+  overnight / to expiry (TH-A, TH-B §29 FAIL), iron condor intraday (IC-1.0 FAIL), the AD-1.0
+  agent's mix (§30 FAIL).
+- **Not tested, and why:** covered call and protective put need 1 lot of NIFTY futures (about
+  ₹16L of exposure, margin well above ₹1L, NOT_VERIFIED) or ~₹16L of NIFTY ETF units. They do
+  not fit ₹1L. By put-call parity they pay the same as a naked short put (~₹1.9L margin) and a
+  long call (tested as LC). Naked short straddle / strangle need about ₹1.9L margin a side
+  (Groww, §28), so they are shown as reference rows only; the hedged versions are judged.
+- **Tested (rules fixed in `backend/app/classic/__init__.py` before any result):** NSE daily
+  option closes (`fo_daily`) 2020 to now, NIFTY weekly options, 1 lot of 65, signal on day d-1's
+  close, entry at day d's close, exit 3 trading days later at the close, expiry after the exit day,
+  one position per strategy, PR-1.0 fills and charges.
+  - LC long call / BCS bull call spread on a 20-day closing breakout up; LP long put / BPS bear put
+    spread on a 20-day breakdown. Spread short leg half an ATM straddle away (rounded to 50).
+  - LSD long straddle / LSG long strangle (half a straddle out) when India VIX < NIFTY HV20.
+  - HSD hedged short straddle (iron fly) / HSG hedged short strangle (iron condor) when India
+    VIX > HV20 and VJ-1.0 is clear. Wings one ATM-straddle price beyond the short strikes.
+  - References, never judged: NSD / NSG naked short straddle / strangle.
+- **Pass bar, each strategy, all seven:** >= 60 trades; PF >= 1.10; max DD < 20% of ₹1L; every
+  calendar year net > 0; net > 0 at 2x slippage; net > 0 without the best 5 trades; more than half
+  of traded months net > 0. Eight strategies are judged, so a PASS could be luck: PAPER first,
+  after RK approves. A FAIL is recorded, not tuned.
+- Commands: `tradex.sh fo-history --from 2026-11-01` (top-up), then `tradex.sh classic-backtest`
+  (reports/classic_backtest.md + classic_trades.csv). Result pending.
