@@ -861,3 +861,23 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   after RK approves. A FAIL is recorded, not tuned.
 - Commands: `tradex.sh fo-history --from 2026-11-01` (top-up), then `tradex.sh classic-backtest`
   (reports/classic_backtest.md + classic_trades.csv). Result pending.
+
+## 32. DX-1.0: why every strategy has failed (2026-12-01)
+
+- **RK, 2026-12-01:** "Why all strategies are failing. Do the deep dive and come with proper
+  reasoning and solution." Analysis only: nothing tuned, nothing live changed.
+- Full write-up: `docs/08_WHY_STRATEGIES_FAIL.md`. Read-only check on the server:
+  `tradex.sh diagnose` (`scripts/diagnose_failures.py`, reports/diagnose_failures.md) splits every
+  backtest's trades into gross, slippage and charges and shows net at 0x / 0.25x / 0.5x slippage.
+- Findings: about half the strategies lose before costs, the rest make ₹0-300 a trade; costs are
+  ₹200-730 a trade (25-135% of capital a year); ~70% of costs is the 0.5% + 0.5 pt slippage
+  assumption, never measured and probably 3-5x too high for NIFTY ATM strikes; charges match Groww
+  except STT on option sells is now 0.15% (effective date NOT_VERIFIED, not yet in `costs.py`).
+  At realistic slippage only ET-1.0 (naked, ~₹1.9L margin) turns clearly positive. The pass bar's
+  ₹20k drawdown check is near-impossible at 1 lot (simulated true PF 1.3: ~12% pass over 3 years),
+  but loosening it rescues nothing. AD-1.0's picks were gross negative out of sample: no regime
+  persistence. No code bug found that hurts results.
+- Ranked next steps (RK to choose): measure real slippage from live quotes; stop new intraday NIFTY
+  option rules at 1 lot; if testing continues, one daily-bar mean-reversion test on cash stocks /
+  NIFTYBEES; size/capital reality check; or accept no edge and use TradeX as a data tool.
+

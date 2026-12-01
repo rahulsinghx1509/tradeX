@@ -88,6 +88,9 @@ Read these before doing any work:
 - 🔀 2026-12-01 RK: CL-1.0 classic list (docs/01 §31), `backend/app/classic/`, `tradex.sh classic-backtest`: long call/put and
   bull call / bear put spreads on 20-day breakouts, long straddle/strangle when VIX < HV20, hedged short straddle/strangle
   when VIX > HV20, 3-day hold on NSE daily options 2020-now. Covered call / protective put don't fit ₹1L (not tested). Result pending.
+- 🔎 2026-12-01 RK: why everything fails, DX-1.0 (`docs/08_WHY_STRATEGIES_FAIL.md`, `tradex.sh diagnose`, read-only): most rows have no gross edge;
+  friction is 25-135% of capital a year and ~70% of it is the unmeasured slippage assumption (charges correct; STT now 0.15%, not yet in costs.py);
+  the pass bar is near-impossible at 1 lot (true PF 1.3 passes ~12%). Next: measure real slippage; stop intraday option rule search; maybe daily cash-stock mean reversion.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
