@@ -55,6 +55,7 @@ case "${1:-help}" in
   et-holdout) script et_holdout.py "${@:2}" && echo "Report: reports/et_holdout.md" ;;
   et-retest)  script et_retest.py "${@:2}" && echo "Report: reports/et_retest.md (trades: reports/et_retest_trades.csv)" ;;
   et-margin)  script et_margin.py "${@:2}" && echo "Report: reports/et_margin.md" ;;
+  classic-backtest) script classic_backtest.py "${@:2}" && echo "Report: reports/classic_backtest.md (trades: reports/classic_trades.csv)" ;;
   premium-backtest) script premium_backtest.py "${@:2}" && echo "Report: reports/premium_backtest.md (trades: reports/premium_trades.csv)" ;;
   mr4-load)   script mr4_load.py "${@:2}" ;;
   agent-load) script agent_load.py "${@:2}" ;;
@@ -117,6 +118,7 @@ Usage: deploy/tradex.sh <command>
   et-retest    RT-1.0: re-test RL-1.0 (ET ATM sell, 2% trail) Nov 2023 to yesterday + stress grid (after spread-load)
   et-margin    Groww's margin calculator for selling 1 lot of the ATM NIFTY option (no order is placed)
   premium-backtest PR-1.0: hedged NIFTY iron fly held overnight (A weekend, B weekly VRP) on NSE daily options 2020-now
+  classic-backtest CL-1.0: RK's classic list (long call/put, bull/bear spreads, long + hedged short straddle/strangle) on NSE daily options 2020-now
   agent-load       AD-1.0: Groww 1-minute NIFTY options that the adaptive agent's intraday signals could trade (resumable)
   agent-backtest   AD-1.0: adaptive agent walk-forward (re-picks from 4,212 strategies monthly, after costs)
   agent-status     AD-1.1 self-fixing PAPER agent: this month's plan, picks, questions for you, last decisions

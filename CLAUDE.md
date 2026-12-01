@@ -85,6 +85,9 @@ Read these before doing any work:
 - 🔀 2026-11-30 RK: AD-1.1 self-fixing PAPER agent (docs/01 §30a), `backend/app/agent/live.py` inside the `signals`
   service: monthly plan → asks RK (`tradex.sh agent-approve N`) → live PAPER trades → pauses a failing pick and swaps
   in a reserve; kill switch asks to resume. `agent-status` shows everything. Tables agent_plans / agent_events (0010).
+- 🔀 2026-12-01 RK: CL-1.0 classic list (docs/01 §31), `backend/app/classic/`, `tradex.sh classic-backtest`: long call/put and
+  bull call / bear put spreads on 20-day breakouts, long straddle/strangle when VIX < HV20, hedged short straddle/strangle
+  when VIX > HV20, 3-day hold on NSE daily options 2020-now. Covered call / protective put don't fit ₹1L (not tested). Result pending.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
@@ -114,5 +117,6 @@ Read these before doing any work:
 - `backend/app/premium/` – PR-1.0 hedged NIFTY iron fly held overnight on fo_daily closes (rules + bar in `__init__.py`, engine, report).
 - `backend/app/agent/` – AD-1.0 adaptive agent: rules + blocks in `__init__.py`, `regime.py` (day labels from the day before),
   `intraday.py` (signals, exits, option pricing), `swing.py` (fo_daily), `walkforward.py` (monthly pick + account), report, loader.
+- `backend/app/classic/` – CL-1.0 RK's classic option strategies on fo_daily closes (rules + bar in `__init__.py`, engine reuses premium's book/fills, report).
 - `backend/app/stocks/` – intraday stocks (NIFTY 50 + Next 50): 5-minute loader (`tradex.sh stock-load`), IS-1.0 rules (`rules.py`), engine, `stock-backtest`.
 - Tests: `cd backend && python -m pytest` (SQLite); set `TEST_DATABASE_URL` to run on PostgreSQL.
