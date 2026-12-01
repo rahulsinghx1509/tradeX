@@ -215,6 +215,23 @@ def test_day_loss_limit_and_kill_switch():
     assert res.blocked.get("kill switch", 0) > 0
 
 
+def test_kill_switch_lasts_only_the_rest_of_its_month():
+    orb, gap = "I|ORB|0.25%|2R|EOD|BUY_ATM", "I|GAPGO|0.25%|2R|EOD|BUY_ATM"
+    good = lambda d: 400.0 + 50 * (d.day % 2)  # noqa: E731
+    rows = [{"base": b, "family": b.split("|")[1], "entry_day": d.date(), "net": good(d)}
+            for d in pd.bdate_range("2024-01-01", "2024-06-28") for b in (orb, gap)]
+    rows += [{"base": orb, "family": "ORB", "entry_day": d.date(), "net": -3500.0}
+             for d in pd.bdate_range("2024-07-01", "2024-07-31")]
+    rows += [{"base": gap, "family": "GAPGO", "entry_day": d.date(), "net": good(d)}
+             for d in pd.bdate_range("2024-08-01", "2024-08-30")]
+    t = _trades(rows)
+    res = W.run(t, pd.Period("2024-07", "M"), pd.Period("2024-08", "M"))
+    # killed in July; August re-tunes and trades again instead of staying blocked
+    assert res.kills == 1
+    aug = [m for m in res.months if m["month"] == "2024-08"][0]
+    assert aug["trades"] > 10
+
+
 def test_summary_and_report_words():
     rows = [{"base": "S|WEEKLY|VRP|FLY", "family": "WEEKLY", "entry_day": d.date(),
              "net": 500.0 + 100 * (d.day % 3)} for d in pd.bdate_range("2024-01-01", "2024-12-31")]
