@@ -10,6 +10,7 @@ Usage (from the repository root):
     python scripts/signals_paper.py --once                  # one step, then exit
 On the server it runs by itself as the "signals" service. Settings in .env:
     SIGNALS_STRATEGIES=all  SIGNALS_MODE=ATM_BUY   SIGNALS_OFF=1 keeps it switched off
+    SLIPPAGE_LOG_OFF=1 stops the SL-1.0 live bid/ask quote readings (docs/01 §33)
 """
 
 import argparse
@@ -30,6 +31,7 @@ from app.ema921.paper import utc_now
 from app.live import engine as LE
 from app.providers.base import ProviderError
 from app.providers.groww import GrowwProvider
+from app.slippage import sampler as SL
 
 setup_logging()
 log = logging.getLogger("signals")
@@ -57,6 +59,9 @@ def main() -> int:
     state = LE.LiveState()
     agent_state = AG.AgentState()
     agent_on = os.environ.get("AGENT_OFF", "").strip() not in ("1", "true", "yes")
+    # SL-1.0: read live bid/ask quotes to measure real slippage (quotes only, never orders).
+    slip_on = os.environ.get("SLIPPAGE_LOG_OFF", "").strip() not in ("1", "true", "yes")
+    slip_state = SL.SamplerState()
     Session = get_sessionmaker()
     log.info("PAPER signal engine started: %s, mode %s. No orders, ever.", ",".join(strategies), a.mode)
     while True:
@@ -71,6 +76,13 @@ def main() -> int:
                     except Exception:
                         session.rollback()
                         log.exception("AD-1.1 agent step crashed; the other strategies go on")
+            if slip_on:  # after the signals, so it never delays an alert
+                with Session() as session:
+                    try:
+                        log.info(SL.step(session, client, slip_state, utc_now()))
+                    except Exception:
+                        session.rollback()
+                        log.exception("SL-1.0 quote sampler failed this minute; signals go on")
         except ProviderError as exc:
             log.error("Groww unavailable: %s", exc)
         except Exception:

@@ -881,3 +881,29 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   option rules at 1 lot; if testing continues, one daily-bar mean-reversion test on cash stocks /
   NIFTYBEES; size/capital reality check; or accept no edge and use TradeX as a data tool.
 
+## 33. SL-1.0 real slippage and DM-1.0 daily dip-buy (2026-12-01)
+
+- **RK, 2026-12-01**, after DX-1.0 (§32): "ok", then "both": (1) measure real slippage from live
+  Groww quotes, with a small change to the PAPER `signals` service; (3) test a daily dip-buy on
+  NIFTY 50 stocks / NIFTYBEES at ₹1L, same pass bar, no tuning. PAPER / backtest only.
+- **SL-1.0** (`backend/app/slippage/`, rules in `__init__.py`, table `quote_samples`, migration 0011):
+  inside the `signals` service, after each minute's signals (it can never delay an alert; any error
+  is logged and skipped), it reads Groww quotes only:
+  - every 15 minutes 09:20-15:15, nearest-expiry NIFTY CE + PE at ATM, ±100, ±200, ±400 (14 quotes);
+  - each PAPER entry / exit (EMA-921, ORB-1.0, ET-1.0, AD-1.1) once, within 3 minutes of its fill
+    minute, next to the 1-minute open the backtest uses.
+  - A market order buys at the ask and sells at the bid: measured slippage = ask - 1m open (buy) or
+    1m open - bid (sell); compared with the model 0.5% + 0.5 pt. Verdict needs >= 20 trade quotes
+    (else the ATM half-spread from >= 300 samples is shown as a lower bound).
+  - `tradex.sh slippage-report` (reports/slippage_report.md); `tradex.sh diagnose --slip-mult X`
+    then re-prices every past backtest at the measured multiplier. `SLIPPAGE_LOG_OFF=1` in .env
+    switches the readings off. Quote size fields NOT_VERIFIED. Never orders.
+- **DM-1.0** (`backend/app/dipbuy/`, rules D1-D10 in `__init__.py`, fixed before any result; table
+  `daily_bars`): daily RSI(2) < 10 while close > SMA(200), buy next open, sell next open after a close
+  above SMA(5) or 5 days held, no stop. DM-S: today's NIFTY 50 members, 5 slots x ₹20k; DM-E:
+  NIFTYBEES, one ₹1L position. Groww delivery costs (NOT_VERIFIED) + 0.05% slippage a side. Split
+  guard: close / previous close outside 0.70-1.43 restarts the symbol and drops a trade held across it.
+  Same 7-check bar as CL-1.0; two judged rows. Reference: NIFTYBEES buy and hold.
+  Commands: `tradex.sh dm-load` (Groww 1-day candles from 2015, resumable), `tradex.sh dm-backtest`
+  (reports/dm_backtest.md + dm_trades.csv). Result pending.
+

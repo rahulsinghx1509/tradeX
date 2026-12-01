@@ -54,6 +54,9 @@ case "${1:-help}" in
   risk-sweep) script risk_sweep.py "${@:2}" && echo "Report: reports/risk_sweep.md" ;;
   et-holdout) script et_holdout.py "${@:2}" && echo "Report: reports/et_holdout.md" ;;
   et-retest)  script et_retest.py "${@:2}" && echo "Report: reports/et_retest.md (trades: reports/et_retest_trades.csv)" ;;
+  slippage-report) script slippage_report.py "${@:2}" && echo "Report: reports/slippage_report.md" ;;
+  dm-load)    script dm_load.py "${@:2}" ;;
+  dm-backtest) script dm_backtest.py "${@:2}" && echo "Report: reports/dm_backtest.md (trades: reports/dm_trades.csv)" ;;
   diagnose)   script diagnose_failures.py "${@:2}" && echo "Report: reports/diagnose_failures.md" ;;
   et-margin)  script et_margin.py "${@:2}" && echo "Report: reports/et_margin.md" ;;
   classic-backtest) script classic_backtest.py "${@:2}" && echo "Report: reports/classic_backtest.md (trades: reports/classic_trades.csv)" ;;
@@ -118,6 +121,9 @@ Usage: deploy/tradex.sh <command>
   et-holdout   RL-1.0 ONCE: ET ATM sell + 2% trailing stop, no expiry days, on the held-back year (reports/et_holdout.md)
   et-retest    RT-1.0: re-test RL-1.0 (ET ATM sell, 2% trail) Nov 2023 to yesterday + stress grid (after spread-load)
   et-margin    Groww's margin calculator for selling 1 lot of the ATM NIFTY option (no order is placed)
+  slippage-report SL-1.0: real bid/ask cost of NIFTY options from the live quotes the signals service reads
+  dm-load      DM-1.0: Groww daily candles for NIFTY 50 stocks + NIFTYBEES since 2015 (resumable)
+  dm-backtest  DM-1.0: daily dip-buy (RSI(2) < 10 above the 200-day average) on NIFTY 50 stocks and NIFTYBEES
   diagnose     Read-only: split every backtest's trades into gross edge, slippage and charges (docs/08)
   premium-backtest PR-1.0: hedged NIFTY iron fly held overnight (A weekend, B weekly VRP) on NSE daily options 2020-now
   classic-backtest CL-1.0: RK's classic list (long call/put, bull/bear spreads, long + hedged short straddle/strangle) on NSE daily options 2020-now

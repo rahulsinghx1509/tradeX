@@ -37,5 +37,5 @@ def test_split_from_net_2x_column():
 def test_missing_reports_folder_is_not_an_error(tmp_path):
     d = _load()
     d.REPORTS = tmp_path
-    assert d.main() == 1  # nothing found, report still written
+    assert d.main([]) == 1  # nothing found, report still written
     assert (tmp_path / "diagnose_failures.md").exists()

@@ -11,6 +11,7 @@ Run on the server:  ~/tradex/deploy/tradex.sh diagnose
 
 from __future__ import annotations
 
+import argparse
 import math
 import sys
 from pathlib import Path
@@ -60,7 +61,7 @@ def split_costs(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def summarize(t: pd.DataFrame) -> dict:
+def summarize(t: pd.DataFrame, extra_mult: float | None = None) -> dict:
     n = len(t)
     g = t["gross"]
     sd = g.std(ddof=1) if n > 1 else math.nan
@@ -79,7 +80,8 @@ def summarize(t: pd.DataFrame) -> dict:
     }
     if t["slip"].notna().all():
         base = g - t["charges"]
-        for k in (0.0, 0.25, 0.5):
+        mults = (0.0, 0.25, 0.5) + ((extra_mult,) if extra_mult is not None else ())
+        for k in mults:
             row[f"net@{k:g}x slip"] = (base - k * t["slip"]).sum()
     return row
 
@@ -110,7 +112,11 @@ def fmt(v) -> str:
     return str(v)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p.add_argument("--slip-mult", type=float, default=None,
+                   help="also show net at this multiple of the model slippage (e.g. from slippage-report)")
+    a = p.parse_args(argv)
     lines = ["# DX-1.0: where the money went, per backtest row", "",
              "gross = before slippage and charges. t(gross) above ~2 is the usual 'maybe real' line,",
              "but with 100+ rule sets tested, ~3+ is needed before believing it (multiple testing).",
@@ -122,7 +128,7 @@ def main() -> int:
             lines += [f"## {name}", "", "not found, or no gross/net columns (not run here)", ""]
             continue
         found += 1
-        rows = [{"row": r, **summarize(g)} for r, g in t.groupby("row") if len(g) >= 5]
+        rows = [{"row": r, **summarize(g, a.slip_mult)} for r, g in t.groupby("row") if len(g) >= 5]
         if not rows:
             continue
         df = pd.DataFrame(rows).sort_values("net", ascending=False)
