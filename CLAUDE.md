@@ -87,7 +87,7 @@ Read these before doing any work:
   in a reserve; kill switch asks to resume. `agent-status` shows everything. Tables agent_plans / agent_events (0010).
 - 🔀 2026-12-01 RK: CL-1.0 classic list (docs/01 §31), `backend/app/classic/`, `tradex.sh classic-backtest`: long call/put and
   bull call / bear put spreads on 20-day breakouts, long straddle/strangle when VIX < HV20, hedged short straddle/strangle
-  when VIX > HV20, 3-day hold on NSE daily options 2020-now. Covered call / protective put don't fit ₹1L (not tested). Result pending.
+  when VIX > HV20, 3-day hold on NSE daily options 2020-now. Covered call / protective put don't fit ₹1L (not tested). Result 2026-12-01: ALL 8 FAIL (only LC net +₹115k PF 1.23, but DD ₹1.06L and -₹99.9k without best 5; every other row lost).
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
