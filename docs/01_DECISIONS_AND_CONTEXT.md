@@ -799,7 +799,18 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   them) instead of lasting the rest of one month. Fixed: each new month after a kill starts a
   fresh drawdown count (test `test_kill_switch_lasts_only_the_rest_of_its_month`). Nothing
   else changed. Also seen: 300 intraday option legs had no Groww price (skipped, not guessed).
-  Re-run pending.
+- **Result 2026-12-01 (re-run after the fix): FAIL, 6 of 7 checks failed** (only ">= 60 trades" passed).
+  | Row | Trades | Win % | Gross | Costs | Net |
+  |---|---|---|---|---|---|
+  | FULL | 257 | 36 | -₹50,209 | ₹74,964 | -₹1,25,173 |
+  | FULL + self-fix (AD-1.1, 2 swaps) | 233 | 35 | -₹61,451 | ₹67,526 | -₹1,28,977 |
+  | INTRADAY only | 262 | 35 | -₹48,607 | ₹72,739 | -₹1,21,346 |
+  | SWING only (since 2020) | 121 | 45 | -₹38,460 | ₹38,698 | -₹77,158 |
+  FULL by year: 2024 -₹22,250, 2025 -₹41,822, 2026 -₹61,101 (worse each year). Kill switch fired
+  in 13 months. Gross is negative before costs, so picking last 6 months' winners did not carry
+  into the next month: no regime persistence the agent could use. Self-fix made it slightly worse.
+  Recorded as failed; not tuned. AD-1.1 live plans must not be approved (no PAPER trades without
+  approval).
 - If FULL passes: PAPER signals from the agent's latest picks in the daily report, after RK
   approves. If it fails: recorded as failed, not tuned. Never real orders.
 
