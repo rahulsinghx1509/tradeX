@@ -793,7 +793,13 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
 - Commands: `tradex.sh pause-live`, `tradex.sh agent-load` (Groww 1m options the intraday signals
   could trade, resumable), `tradex.sh fo-history --from 2026-10-01`, `tradex.sh start`, then
   `tradex.sh agent-backtest` (reports/agent_backtest.md, agent_trades.csv, agent_picks.csv).
-  Result pending.
+- **First run, 2026-12-01 (RK's server): not valid.** FULL 11 trades (all in 2024), net -₹5,457,
+  kill switch 483 refusals. Cause: a backtest bug. After the first ₹15k drawdown no more trades
+  could happen, so equity never recovered and the kill switch re-fired every later month (30 of
+  them) instead of lasting the rest of one month. Fixed: each new month after a kill starts a
+  fresh drawdown count (test `test_kill_switch_lasts_only_the_rest_of_its_month`). Nothing
+  else changed. Also seen: 300 intraday option legs had no Groww price (skipped, not guessed).
+  Re-run pending.
 - If FULL passes: PAPER signals from the agent's latest picks in the daily report, after RK
   approves. If it fails: recorded as failed, not tuned. Never real orders.
 

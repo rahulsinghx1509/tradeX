@@ -81,7 +81,7 @@ Read these before doing any work:
 - 🔀 2026-11-28 RK: AD-1.0 adaptive agent (docs/01 §30), `backend/app/agent/`: each month re-picks from
   4,212 building-block strategies (12 intraday entries incl. live trend/flat checks and trailing exits,
   overnight/weekend/weekly option structures) on the previous 6 months after costs, trades the unseen month.
-  `tradex.sh agent-load` then `agent-backtest`. Result pending. PAPER only.
+  `tradex.sh agent-load` then `agent-backtest`. First run 2026-12-01 invalid (kill switch never reset after the first ₹15k drawdown, fixed); re-run pending. PAPER only.
 - 🔀 2026-11-30 RK: AD-1.1 self-fixing PAPER agent (docs/01 §30a), `backend/app/agent/live.py` inside the `signals`
   service: monthly plan → asks RK (`tradex.sh agent-approve N`) → live PAPER trades → pauses a failing pick and swaps
   in a reserve; kill switch asks to resume. `agent-status` shows everything. Tables agent_plans / agent_events (0010).

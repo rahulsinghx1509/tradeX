@@ -212,6 +212,7 @@ def execute(month_trades: pd.DataFrame, picks: list[dict], col: str, state: dict
         if state["peak"] - state["equity"] >= A.KILL_DD:
             killed = True
             state["kills"] += 1
+            state["killed"] = True
             blocked["kill switch"] = blocked.get("kill switch", 0) + 1
             continue
         tr = r["track"]
@@ -248,6 +249,9 @@ def run(trades: pd.DataFrame, first_month: pd.Period, last_month: pd.Period, col
     blocked: dict[str, int] = {}
     m = first_month
     while m <= last_month:
+        # a kill lasts the rest of its month only: the new month starts a fresh drawdown count
+        if state.pop("killed", False):
+            state["peak"] = state["equity"]
         train = t[(t["month"] >= m - A.TRAIN_MONTHS) & (t["month"] < m)]
         stats = train_stats(train, col)
         picks = select(stats, tracks)
