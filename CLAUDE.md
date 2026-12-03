@@ -88,6 +88,12 @@ Read these before doing any work:
 - 🔀 2026-12-01 RK: CL-1.0 classic list (docs/01 §31), `backend/app/classic/`, `tradex.sh classic-backtest`: long call/put and
   bull call / bear put spreads on 20-day breakouts, long straddle/strangle when VIX < HV20, hedged short straddle/strangle
   when VIX > HV20, 3-day hold on NSE daily options 2020-now. Covered call / protective put don't fit ₹1L (not tested). Result 2026-12-01: ALL 8 FAIL (only LC net +₹115k PF 1.23, but DD ₹1.06L and -₹99.9k without best 5; every other row lost).
+- 🔎 2026-12-01 RK: why everything fails, DX-1.0 (`docs/08_WHY_STRATEGIES_FAIL.md`, `tradex.sh diagnose`, read-only): most rows have no gross edge;
+  friction is 25-135% of capital a year and ~70% of it is the unmeasured slippage assumption (charges correct; STT now 0.15%, not yet in costs.py);
+  the pass bar is near-impossible at 1 lot (true PF 1.3 passes ~12%). Next: measure real slippage; stop intraday option rule search; maybe daily cash-stock mean reversion.
+- 🔀 2026-12-01 RK chose "both" (docs/01 §33): SL-1.0 live bid/ask quotes in the `signals` service (`backend/app/slippage/`,
+  table quote_samples, `tradex.sh slippage-report`) to measure real slippage; DM-1.0 daily dip-buy on NIFTY 50 stocks +
+  NIFTYBEES (`backend/app/dipbuy/`, table daily_bars, `tradex.sh dm-load` then `dm-backtest`). Results pending.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
@@ -118,5 +124,7 @@ Read these before doing any work:
 - `backend/app/agent/` – AD-1.0 adaptive agent: rules + blocks in `__init__.py`, `regime.py` (day labels from the day before),
   `intraday.py` (signals, exits, option pricing), `swing.py` (fo_daily), `walkforward.py` (monthly pick + account), report, loader.
 - `backend/app/classic/` – CL-1.0 RK's classic option strategies on fo_daily closes (rules + bar in `__init__.py`, engine reuses premium's book/fills, report).
+- `backend/app/slippage/` – SL-1.0 live quote sampler (inside `signals`, quotes only) + real-slippage report.
+- `backend/app/dipbuy/` – DM-1.0 daily dip-buy on NIFTY 50 stocks / NIFTYBEES: rules + bar in `__init__.py`, delivery costs, engine, loader, report.
 - `backend/app/stocks/` – intraday stocks (NIFTY 50 + Next 50): 5-minute loader (`tradex.sh stock-load`), IS-1.0 rules (`rules.py`), engine, `stock-backtest`.
 - Tests: `cd backend && python -m pytest` (SQLite); set `TEST_DATABASE_URL` to run on PostgreSQL.

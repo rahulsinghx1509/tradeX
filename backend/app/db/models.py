@@ -460,3 +460,52 @@ class AgentEvent(Base):
     action: Mapped[str | None] = mapped_column(String(20))  # APPROVE_PLAN / RESUME (questions)
     plan_id: Mapped[int | None] = mapped_column(Integer)
     answer: Mapped[str | None] = mapped_column(String(10))  # OPEN / APPROVED / REJECTED
+
+
+class QuoteSample(Base):
+    """SL-1.0: live Groww quotes (best bid / ask) for NIFTY options, to measure real slippage.
+
+    kind SAMPLE = a strike near the money, read every 15 minutes; ENTRY / EXIT = the contract of a
+    PAPER trade, read a few seconds after the engine decided it, next to the 1-minute open the
+    backtest fills at (`ref_price`). Read-only quotes: no order is ever placed."""
+
+    __tablename__ = "quote_samples"
+    __table_args__ = (Index("ix_quote_samples_at", "at"),
+                      Index("ix_quote_samples_trade", "trade_no", "kind"))
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # when the quote was read (UTC)
+    kind: Mapped[str] = mapped_column(String(6))  # SAMPLE / ENTRY / EXIT
+    trade_no: Mapped[str | None] = mapped_column(String(16))
+    strategy: Mapped[str | None] = mapped_column(String(16))
+    side: Mapped[str | None] = mapped_column(String(4))  # the order a trader would send: BUY / SELL
+    groww_symbol: Mapped[str] = mapped_column(String(64))
+    trading_symbol: Mapped[str | None] = mapped_column(String(64))
+    option_type: Mapped[str | None] = mapped_column(String(2))
+    strike: Mapped[float | None] = mapped_column(Price)
+    expiry_date: Mapped[date | None] = mapped_column(Date)
+    spot: Mapped[float | None] = mapped_column(Price)  # NIFTY's last 1-minute close
+    ref_price: Mapped[float | None] = mapped_column(Price)  # backtest reference (1m open)
+    ltp: Mapped[float | None] = mapped_column(Price)
+    bid: Mapped[float | None] = mapped_column(Price)
+    ask: Mapped[float | None] = mapped_column(Price)
+    bid_qty: Mapped[int | None] = mapped_column(Integer)
+    ask_qty: Mapped[int | None] = mapped_column(Integer)
+    lot_size: Mapped[int | None] = mapped_column(Integer)
+
+
+class DailyBar(Base):
+    """DM-1.0: daily candles for NIFTY 50 stocks and NIFTYBEES (Groww 1-day candles).
+    Whether Groww adjusts them for splits / bonuses is NOT_VERIFIED; the engine guards against it."""
+
+    __tablename__ = "daily_bars"
+    __table_args__ = (UniqueConstraint("symbol", "trade_date", name="uq_daily_bar"),)
+
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32))
+    trade_date: Mapped[date] = mapped_column(Date)
+    open: Mapped[float | None] = mapped_column(Price)
+    high: Mapped[float | None] = mapped_column(Price)
+    low: Mapped[float | None] = mapped_column(Price)
+    close: Mapped[float | None] = mapped_column(Price)
+    volume: Mapped[int | None] = mapped_column(BigInteger)
