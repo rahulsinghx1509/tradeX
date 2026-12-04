@@ -997,3 +997,16 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   (0.05% a side), split guard and the same seven-check pass bar as DM-1.0. One judged row (DM-W).
 - Command: `tradex.sh dm-swing` (uses the bars `dm-load` already stored) -> reports/dm_swing.md and
   dm_swing_trades.csv. Result pending. A FAIL is recorded, not tuned; a PASS is PAPER first.
+- **Result (RK's server run 2026-12-04): FAIL, 5 of 7 checks.** ~286 trades (Oct 2020 to Dec 2026),
+  net about +₹63.5k (sum of years), average net ₹222 a trade, gross t-stat 3.71, average hold 6.5
+  days; slippage ₹14.0k, charges ₹49.2k (~₹172 a trade = 0.34% of ₹50k, as estimated), so gross
+  ~₹127k (~₹443 a trade, 0.89%). Passes: trades, PF >= 1.10, 2x slippage, without best 5, months up.
+  Fails: max DD >= ₹20k (value not in the screenshot) and every year > 0 (2022 -₹11.6k, 2025 -₹26.2k;
+  2020 +₹9.7k, 2021 +₹21.2k, 2023 +₹10.8k, 2024 +₹44.1k, 2026 +₹15.6k). Worst trade -₹6.9k, best
+  +₹8.8k. 1,409 signals skipped (both slots full), 230 not filled (no open), 0 dropped across splits.
+- Reading: the first rule in the project that is clearly profitable after full costs; the bigger
+  size did what it was meant to (charges 0.51% -> 0.34%) and the longer hold roughly doubled the
+  gross move per trade. It still fails the bar on drawdown and losing years. Caveats: survivorship
+  (today's NIFTY 50 only) flatters a long-only dip buy; long-only in a rising market, so part of the
+  profit may be market beta rather than dip timing (not yet compared with holding NIFTYBEES for the
+  same days); the rules were chosen after seeing DM-1.0. Recorded, not tuned. Next step is RK's call.

@@ -100,7 +100,8 @@ Read these before doing any work:
   A ranked watchlist, not a prediction. Result 2026-12-04: BOTH FAIL (picks no better than a random NIFTY 50 stock,
   -0.031%/pick, t -1.05; trading 2,447 picks gross -₹53k, net -₹4.23L, PF 0.62, every year down). Not tuned.
 - 🔀 2026-12-04 RK: DM-2.0 swing dip-buy (docs/01 §35): NIFTY 50 stocks, 2 x ₹50k, RSI(2) < 5 above SMA200,
-  hold 5-10 days, same bar; `tradex.sh dm-swing` (needs `dm-load`). Result pending.
+  hold 5-10 days, same bar; `tradex.sh dm-swing` (needs `dm-load`). Result 2026-12-04: FAIL 5 of 7 (~286 trades, net ~+₹63k,
+  gross t 3.7, charges 0.34%/trade; fails max DD < ₹20k and every year > 0: 2022 -₹11.6k, 2025 -₹26.2k). First rule profitable after costs. Not tuned.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
