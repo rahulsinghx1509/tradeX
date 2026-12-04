@@ -93,7 +93,8 @@ Read these before doing any work:
   the pass bar is near-impossible at 1 lot (true PF 1.3 passes ~12%). Next: measure real slippage; stop intraday option rule search; maybe daily cash-stock mean reversion.
 - 🔀 2026-12-01 RK chose "both" (docs/01 §33): SL-1.0 live bid/ask quotes in the `signals` service (`backend/app/slippage/`,
   table quote_samples, `tradex.sh slippage-report`) to measure real slippage; DM-1.0 daily dip-buy on NIFTY 50 stocks +
-  NIFTYBEES (`backend/app/dipbuy/`, table daily_bars, `tradex.sh dm-load` then `dm-backtest`). Results pending.
+  NIFTYBEES (`backend/app/dipbuy/`, table daily_bars, `tradex.sh dm-load` then `dm-backtest`). DM-1.0 result 2026-12-04: FAIL (DM-S 1,134 trades, gross +₹82k real edge t 4.2,
+  but charges ₹116k: net -₹55k, PF 0.79; DM-E only 6 trades). SL-1.0 readings pending (2-3 weeks).
 - 🔀 2026-12-04 RK: T5-1.0 top-5 NIFTY 50 morning picks (docs/01 §34), `backend/app/top5/`: 09:21 PAPER
   watchlist inside `signals` (table stock_picks), in the day report; `tradex.sh top5-backtest`, `tradex.sh top5`.
   A ranked watchlist, not a prediction. Backtest result pending.

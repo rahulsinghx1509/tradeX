@@ -72,8 +72,8 @@ def summarize(t: pd.DataFrame, extra_mult: float | None = None) -> dict:
         "gross": g.sum(),
         "gross/trade": g.mean(),
         "t(gross)": tstat,
-        "slip": t["slip"].sum(),
-        "charges": t["charges"].sum(),
+        "slip": t["slip"].sum(min_count=len(t)),  # NaN (shown "-") when not separable
+        "charges": t["charges"].sum(min_count=len(t)),
         "costs/trade": (g - t["net"]).mean(),
         "net": t["net"].sum(),
         "best5 gross": best5,
