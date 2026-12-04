@@ -39,3 +39,11 @@ def test_missing_reports_folder_is_not_an_error(tmp_path):
     d.REPORTS = tmp_path
     assert d.main([]) == 1  # nothing found, report still written
     assert (tmp_path / "diagnose_failures.md").exists()
+
+
+def test_costs_not_separable_show_as_missing_not_zero():
+    d = _load()
+    df = pd.DataFrame({"gross": [500.0, -100.0], "costs": [200.0, 200.0], "pnl": [300.0, -300.0]})
+    row = d.summarize(d.split_costs(df))
+    assert pd.isna(row["slip"]) and pd.isna(row["charges"]) and d.fmt(row["slip"]) == "-"
+    assert row["costs/trade"] == 200
