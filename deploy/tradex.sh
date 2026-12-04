@@ -79,7 +79,7 @@ case "${1:-help}" in
   probe)      script probe_derivatives_history.py "${@:2}" && echo "Report: reports/derivatives_probe.md" ;;
   final)      script signal_study.py --variants --final "${@:2}" && echo "Report: reports/final_test.md" ;;
   chat-id)    script telegram_chat_id.py ;;
-  test-alert) script send_test_alert.py ;;
+  test-alert) script send_test_alert.py "${@:2}" ;;
   backup)     deploy/backup.sh ;;
   update)     deploy/update.sh --force ;;
   *)
@@ -119,7 +119,7 @@ Usage: deploy/tradex.sh <command>
   orb-load     ORB-1.0 breakout: load the option legs it needs (--underlying BANKNIFTY, --years 3 ok)
   orb-et-backtest ORB-1.0 breakout + ET-1.0 EMA trend filter on NIFTY and BANKNIFTY, scored on the fixed pass bar
   stock-load   intraday stocks: NIFTY 50 + Next 50 member lists + 5-minute candles from Groww, 3 years (safe to re-run)
-  day-report   send the ONE PAPER day report (text + picture, every strategy) to Telegram now (--date YYYY-MM-DD)
+  day-report   send the ONE PAPER day report (text + picture, every strategy) to Telegram/email now (--date YYYY-MM-DD)
   fut-load     VF-1.0: load NIFTY near-month futures 1-min candles (volume) from Groww, last 3 years; re-runnable
   volume-backtest VF-1.0: EMA-921 / ORB / ET with and without the futures volume filter, fixed pass bar
   spread-load  SP-1.0 spreads/condor + TP-1.0 pullback: load their NIFTY option legs from Nov 2023 (after fut-load)
@@ -155,7 +155,7 @@ Usage: deploy/tradex.sh <command>
   probe        how far back Groww keeps futures/options history and OI (reports/derivatives_probe.md)
   final        one-time final test of variant C on held-back years (reports/final_test.md)
   chat-id      print your Telegram chat ID
-  test-alert   send a test Telegram message
+  test-alert   send a test alert (Telegram and/or email, whichever is set in .env); --dummy sends 3 DUMMY trade alerts
   backup       back up the database now
   update       pull the latest code from GitHub and restart
 HELP
