@@ -1028,4 +1028,25 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   on the NIFTY Next 50 (never used by a dip-buy test) and passes only if all seven checks pass on
   BOTH universes. `tradex.sh dm-load` now also loads NIFTY and the Next 50 (resumable), then
   `tradex.sh dm-refine` (reports/dm_refine.md). Live PAPER stays DM-2.0 until a variant passes and
-  RK approves. Result pending.
+  RK approves.
+- **DM-2.1 result (RK's server run 2026-12-04): A FAIL, B FAIL** (data 2020-01 to 2026-12; NIFTY above
+  its 200-day average on 1,160 of 1,521 days). Every row is profitable after costs; every row fails
+  max DD < ₹20k:
+
+  | Row | Trades | Win | Gross | Costs | Net | PF | Max DD | Net 2x slip | Net w/o best 5 |
+  |---|---|---|---|---|---|---|---|---|---|
+  | A NIFTY 50 | 254 | 57% | ₹114,285 | ₹56,204 | ₹58,081 | 1.39 | ₹33,413 | ₹45,632 | ₹27,211 |
+  | A Next 50 | 240 | 53% | ₹156,598 | ₹53,185 | ₹103,412 | 1.64 | ₹25,819 | ₹91,625 | ₹54,646 |
+  | B NIFTY 50 | 355 | 54% | ₹97,281 | ₹59,144 | ₹38,137 | 1.27 | ₹32,938 | ₹26,752 | ₹16,851 |
+  | B Next 50 | 328 | 55% | ₹143,681 | ₹55,125 | ₹88,557 | 1.58 | ₹24,723 | ₹77,882 | ₹56,556 |
+  | DM-2.0 NIFTY 50 (ref) | 286 | 57% | ₹126,708 | ₹63,219 | ₹63,488 | 1.36 | ₹27,732 | ₹49,491 | ₹28,519 |
+  | DM-2.0 Next 50 (ref) | 272 | 54% | ₹181,212 | ₹60,187 | ₹121,025 | 1.62 | ₹27,054 | ₹107,692 | ₹72,258 |
+
+  DM-2.0 on the Next 50 (never used before): gross t 4.04, every year 2020-2026 positive (2022
+  +₹13.9k, 2025 +₹9.1k), fails only max DD. Reading: the unchanged DM-2.0 edge repeats on a fresh
+  universe (the strongest evidence in the project so far, survivorship bias aside). The market filter
+  cut profit on both universes and did not cut drawdown on the NIFTY 50 (₹33.4k vs ₹27.7k); 3 smaller
+  slots did not fix it either. Drawdown of ~₹25-33k on ₹1L (25-33%) is a property of holding 2-3
+  stocks with no stop, not something a filter fixed. Recorded, not tuned; no more variants. PAPER
+  stays DM-2.0 unchanged. Whether ~₹30k drawdown is acceptable, or to trade smaller, is RK's call
+  (the ₹20k bar is not changed without RK).
