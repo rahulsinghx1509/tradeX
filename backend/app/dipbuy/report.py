@@ -24,7 +24,8 @@ def _row(name: str, s: dict) -> str:
 
 
 def build(rows: dict[str, tuple[E.Result, dict]], bh: dict | None, meta: list[str],
-          title: str = "DM-1.0: daily dip-buy in NIFTY 50 stocks and NIFTYBEES") -> str:
+          title: str = "DM-1.0: daily dip-buy in NIFTY 50 stocks and NIFTYBEES",
+          footer: str | None = None) -> str:
     one = len(rows) == 1
     L = [f"# {title}", "",
          "Rules and bar fixed in `backend/app/dipbuy/__init__.py` before this run. "
@@ -57,6 +58,6 @@ def build(rows: dict[str, tuple[E.Result, dict]], bh: dict | None, meta: list[st
             L.append(f"Suspected splits/bonuses (close / previous close outside {D.SPLIT_GUARD}): "
                      f"{shown}{more}.")
     first = ("One more test on the same data" if one else "Two rows are judged")
-    L += ["", f"{first}, so a PASS could still be luck: PAPER first, only after RK approves. "
-          "A FAIL is recorded, not tuned.", "No order was placed."]
+    L += ["", footer or (f"{first}, so a PASS could still be luck: PAPER first, only after RK "
+                         "approves. A FAIL is recorded, not tuned."), "No order was placed."]
     return "\n".join(L) + "\n"

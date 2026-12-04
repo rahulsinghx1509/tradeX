@@ -90,10 +90,12 @@ def _price_trade(sym: str, sig: date, ent: date, ex: date, qty: int, po: float, 
 
 
 def run(data: dict[str, pd.DataFrame], slots: int, slot_rupees: float, etf: bool = False,
-        rsi_below: float = D.RSI_BELOW, hold_min: int = 0, hold_max: int = D.HOLD_MAX) -> Result:
+        rsi_below: float = D.RSI_BELOW, hold_min: int = 0, hold_max: int = D.HOLD_MAX,
+        entry_ok: dict[date, bool] | None = None) -> Result:
     """Walk every trading day. data: symbol -> daily bars (trade_date, open, close).
     DM-1.0 defaults; DM-2.0 passes rsi_below=5, hold_min=5, hold_max=10 (the SMA5 exit only counts
-    once the position has been held hold_min days)."""
+    once the position has been held hold_min days). entry_ok (DM-2.1 market filter): a signal on
+    day d counts only if entry_ok.get(d) is True (a missing day blocks)."""
     res = Result()
     prepared: dict[str, pd.DataFrame] = {}
     for sym, bars in data.items():
@@ -156,6 +158,8 @@ def run(data: dict[str, pd.DataFrame], slots: int, slot_rupees: float, etf: bool
             elif pos["n"] >= hold_max:
                 pending_exit.add(sym)
                 pos["why"] = "TIME"
+        if entry_ok is not None and not entry_ok.get(day, False):
+            continue  # market filter: no new buys after this close
         for sym, b in prepared.items():
             if sym in held or day not in b.index:
                 continue
@@ -163,6 +167,15 @@ def run(data: dict[str, pd.DataFrame], slots: int, slot_rupees: float, etf: bool
             if bool(row["signal"]):
                 pending_entry.append((float(row["rsi2"]), sym, day))
     return res
+
+
+def market_ok(nifty: pd.DataFrame | None) -> dict[date, bool]:
+    """DM-2.1 R1: {day: NIFTY close > its 200-day average}; days without 200 closes are False."""
+    if nifty is None or nifty.empty:
+        return {}
+    b = nifty.dropna(subset=["close"]).sort_values("trade_date")
+    sma = b["close"].rolling(D.SMA_LONG, min_periods=D.SMA_LONG).mean()
+    return {d: bool(c > m) for d, c, m in zip(b["trade_date"], b["close"], sma, strict=True) if pd.notna(m)}
 
 
 # ----------------------------------------------------------------------------- scoring

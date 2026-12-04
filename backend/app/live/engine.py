@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.market_time import IST, is_trading_day
-from app.db.models import PaperTrade, SignalTrade, StockPick
+from app.db.models import DipTrade, PaperTrade, SignalTrade, StockPick
 from app.ema921 import bars as B
 from app.ema921 import engine as E
 from app.ema921 import loader as L
@@ -201,16 +201,18 @@ def exit_message(r: SignalTrade) -> str:
 
 
 def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None,
-                    extra: list[str] | None = None, picks: list | None = None) -> str:
+                    extra: list[str] | None = None, picks: list | None = None,
+                    dips: list | None = None) -> str:
     """ONE report for every trade alerted today: the numbered trades, then the 9/21 EMA paper
     engine's 3-mode legs, then the T5-1.0 morning stock picks. The headline total adds up EVERY
     alerted trade (RK 2026-11-03)."""
     lines = [f"{PAPER} · Day report {day:%d %b %Y} · all strategies"]
-    ema_lines = _ema_lines(ema or []) + _pick_lines(picks or [])
+    ema_lines = _ema_lines(ema or []) + _pick_lines(picks or []) + _dip_lines(dips or [], day)
+    dips_today = [r for r in (dips or []) if r.entry_day == day or r.exit_day == day]
     if not rows:
         lines.append("No numbered option trades today.")
         lines += ema_lines
-        lines += _total_lines(rows, (ema or []) + (picks or []))
+        lines += _total_lines(rows, (ema or []) + (picks or []) + dips_today)
         lines += extra or []
         lines.append("Paper trades only. No order was placed.")
         return "\n".join(lines)
@@ -230,7 +232,7 @@ def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None,
             wins = sum(1 for x in nets if x > 0)
             lines.append(f"{code}: {len(rs)} trades, {wins} winners, net {_rs(sum(nets))}")
     lines += ema_lines
-    lines += _total_lines(rows, (ema or []) + (picks or []))
+    lines += _total_lines(rows, (ema or []) + (picks or []) + dips_today)
     lines += extra or []
     lines.append("Paper trades only. No order was placed.")
     return "\n".join(lines)
@@ -241,6 +243,24 @@ def _pick_lines(picks: list) -> list[str]:
         return []
     from app.top5.live import report_lines
     return report_lines(picks)
+
+
+def _dip_lines(dips: list, day: date) -> list[str]:
+    if not dips:
+        return []
+    from app.dipbuy.live import report_lines
+    return report_lines(dips, day)
+
+
+def day_dips(session: Session, day: date) -> list:
+    """DM-2.0 dip-buys bought or sold today, and those still held (never stops the report)."""
+    try:
+        from app.dipbuy.live import day_rows
+        return day_rows(session, day)
+    except Exception:
+        session.rollback()
+        log.exception("DM-2.0 trades not added to the day report")
+        return []
 
 
 def day_picks(session: Session, day: date) -> list:
@@ -296,10 +316,12 @@ def format_trade_no(day: date, n: int) -> str:
 
 def next_trade_no(session: Session, day: date) -> str:
     """The next number for `day`, counted across ALL strategies (NN restarts at 01 each day),
-    the T5-1.0 stock picks (stock_picks) included. One `signals` process writes both tables,
+    the T5-1.0 stock picks (stock_picks) and DM-2.0 dip-buys (dip_trades) included. One
+    `signals` process writes all three tables,
     so max + 1 is safe."""
     nos = list(session.scalars(select(SignalTrade.trade_no).where(SignalTrade.trade_date == day)))
     nos += list(session.scalars(select(StockPick.trade_no).where(StockPick.trade_date == day)))
+    nos += list(session.scalars(select(DipTrade.trade_no).where(DipTrade.entry_day == day)))
     used = [int(x.rsplit("-", 1)[1]) for x in nos if x and "-" in x]
     return format_trade_no(day, max(used, default=0) + 1)
 
@@ -356,12 +378,13 @@ def step(session: Session, client: Any, notifier: Any, strategies: tuple[str, ..
             rows = list(session.scalars(select(SignalTrade).where(SignalTrade.trade_date == today)))
             ema = list(session.scalars(select(PaperTrade).where(PaperTrade.trade_date == today)))
             picks = day_picks(session, today)
-            notifier.send(summary_message(today, rows, ema, _agent_notes(session, today), picks))
+            dips = day_dips(session, today)
+            notifier.send(summary_message(today, rows, ema, _agent_notes(session, today), picks, dips))
             state.summary_sent = True
             if hasattr(notifier, "send_photo"):  # the same ONE report as a picture
                 try:
                     from app.live.report_card import render_png
-                    notifier.send_photo(render_png(today, rows, ema, picks),
+                    notifier.send_photo(render_png(today, rows, ema, picks, dips),
                                         f"PAPER day report {today:%d %b %Y}, all strategies. "
                                         "No order was placed.")
                 except Exception:  # a picture problem must never stop the signal engine

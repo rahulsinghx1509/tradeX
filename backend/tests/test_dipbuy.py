@@ -144,3 +144,21 @@ def test_swing_time_exit_at_hold_max():
                 hold_min=D.W_HOLD_MIN, hold_max=D.W_HOLD_MAX)
     t = res.trades[0]
     assert t.reason == "TIME" and t.days_held == D.W_HOLD_MAX
+
+
+# ----------------------------------------------------------------------------- DM-2.1 refinement
+def test_market_filter_blocks_signals_on_days_nifty_is_below_its_200_day_average():
+    c = _uptrend_with_dip()
+    data = {"AAA": _bars(c)}
+    days = _bars(c)["trade_date"]
+    nifty_up = _bars(list(np.linspace(100, 200, len(c))))
+    nifty_dn = _bars(list(np.linspace(200, 100, len(c))))
+    assert all(E.market_ok(nifty_up).values()) and not any(E.market_ok(nifty_dn).values())
+    assert len(E.market_ok(nifty_up)) == len(c) - D.SMA_LONG + 1
+    base = E.run(data, 5, 20_000)
+    up = E.run(data, 5, 20_000, entry_ok=E.market_ok(nifty_up))
+    dn = E.run(data, 5, 20_000, entry_ok=E.market_ok(nifty_dn))
+    assert [t.entry_day for t in up.trades] == [t.entry_day for t in base.trades]
+    assert not dn.trades
+    assert not E.run(data, 5, 20_000, entry_ok={}).trades  # no NIFTY data -> no buys
+    assert days[230] in E.market_ok(nifty_up)

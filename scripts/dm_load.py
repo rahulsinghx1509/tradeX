@@ -1,4 +1,5 @@
-"""DM-1.0: load Groww 1-day candles for today's NIFTY 50 members and NIFTYBEES (from 2015).
+"""DM-1.0/2.1: load Groww 1-day candles for today's NIFTY 50 + NIFTY Next 50 members, NIFTYBEES and
+the NIFTY 50 index (from 2015). The Next 50 and NIFTY were added for the DM-2.1 test (docs/01 §35).
 
 Read-only, resumable (each symbol continues from its last stored day). Uses the member list
 `stock-load` saved; if there is none yet, downloads NSE's lists first.
@@ -28,10 +29,13 @@ def main() -> int:
         if not SS.members(session):
             from stock_load import refresh_members
             print(refresh_members(session, client))
-        stocks = [(s, g) for s, idx, g in SS.members(session) if idx == D.STOCK_INDEX]
+        members = SS.members(session)
+        stocks = [(s, g) for s, idx, g in members if idx == D.STOCK_INDEX]
+        nxt = [(s, g) for s, idx, g in members if idx != D.STOCK_INDEX and s not in dict(stocks)]
         etf, missing = SL.match_groww([(D.ETF_SYMBOL, "ETF")], client.get_all_instruments())
-        todo = stocks + [(s, g) for s, _, g in etf]
-        print(f"DM-1.0 load: {len(stocks)} NIFTY 50 stocks + {len(etf)} ETF"
+        todo = stocks + [(s, g) for s, _, g in etf] + [(D.NIFTY_SYMBOL, D.NIFTY_GROWW)] + nxt
+        print(f"DM load: {len(stocks)} NIFTY 50 stocks + {len(etf)} ETF + NIFTY index + "
+              f"{len(nxt)} NIFTY Next 50 stocks"
               + (f" (not in Groww: {', '.join(missing)})" if missing else ""))
         rep = L.load_all(session, client, todo, EL.ist_today())
     print(f"Done: {rep.symbols} symbols, {rep.candles:,} daily candles stored.")
