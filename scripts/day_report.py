@@ -13,6 +13,8 @@ import sys
 from datetime import date
 
 import _bootstrap  # noqa: F401
+from sqlalchemy import select
+
 from app.alerts.telegram import get_notifier
 from app.core.config import get_settings
 from app.db.models import PaperTrade, SignalTrade
@@ -20,7 +22,6 @@ from app.db.session import get_sessionmaker
 from app.ema921.loader import ist_today
 from app.live import engine as LE
 from app.live.report_card import render_png
-from sqlalchemy import select
 
 
 def main() -> int:

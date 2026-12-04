@@ -20,6 +20,8 @@ import os
 import time as _time
 
 import _bootstrap  # noqa: F401
+from ema921_paper import SafeNotifier
+
 from app.agent import live as AG
 from app.alerts.telegram import get_notifier
 from app.core.config import get_settings
@@ -32,7 +34,6 @@ from app.providers.base import ProviderError
 from app.providers.groww import GrowwProvider
 from app.slippage import sampler as SL
 from app.top5 import live as T5
-from ema921_paper import SafeNotifier
 
 setup_logging()
 log = logging.getLogger("signals")
