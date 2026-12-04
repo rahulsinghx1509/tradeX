@@ -97,7 +97,8 @@ Read these before doing any work:
   but charges ₹116k: net -₹55k, PF 0.79; DM-E only 6 trades). SL-1.0 readings pending (2-3 weeks).
 - 🔀 2026-12-04 RK: T5-1.0 top-5 NIFTY 50 morning picks (docs/01 §34), `backend/app/top5/`: 09:21 PAPER
   watchlist inside `signals` (table stock_picks), in the day report; `tradex.sh top5-backtest`, `tradex.sh top5`.
-  A ranked watchlist, not a prediction. Backtest result pending.
+  A ranked watchlist, not a prediction. Result 2026-12-04: BOTH FAIL (picks no better than a random NIFTY 50 stock,
+  -0.031%/pick, t -1.05; trading 2,447 picks gross -₹53k, net -₹4.23L, PF 0.62, every year down). Not tuned.
 - 🔀 2026-12-04 RK: DM-2.0 swing dip-buy (docs/01 §35): NIFTY 50 stocks, 2 x ₹50k, RSI(2) < 5 above SMA200,
   hold 5-10 days, same bar; `tradex.sh dm-swing` (needs `dm-load`). Result pending.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),

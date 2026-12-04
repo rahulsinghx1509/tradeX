@@ -973,7 +973,14 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   YYYYMMDD-NN sequence (table `stock_picks`, migration 0012); EXIT message per pick; listed in the
   15:05 day report (text + picture) and its total. `TOP5_OFF=1` in .env switches it off.
 - Commands: `tradex.sh top5-backtest` (reports/top5_backtest.md + top5_picks.csv), `tradex.sh top5`
-  (today's picks; Telegram is down). Result pending.
+  (today's picks; Telegram is down).
+- **Result (RK's server run 2026-12-04): BOTH PARTS FAIL.** W: the picks' 09:20 -> 15:00 move was
+  0.031% a pick WORSE than a random NIFTY 50 stock (t -1.05, i.e. no different from random), below
+  random in 2024, 2025 and 2026; 7-point stocks rose 0 of 4 times. T: 2,447 trades, win 38.9%, gross
+  -₹52,807 (losing before costs), costs ₹3,70,510, net -₹4,23,317, PF 0.62, max DD ₹4,37,100, every
+  year down (2024 -₹1.38L, 2025 -₹1.77L, 2026 -₹1.08L), 2 of 35 months up. Exits: 1,369 square-off,
+  712 stop, 358 target. Recorded, not tuned. Same lesson as IS-1.0 / DM-1.0: these textbook signals
+  carry no intraday edge in NIFTY 50 stocks. The live alert's fate is RK's call (on, or `TOP5_OFF=1`).
 
 ## 35. DM-2.0: swing dip-buy in NIFTY 50 stocks, fewer and bigger trades (2026-12-04)
 
