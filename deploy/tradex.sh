@@ -57,6 +57,8 @@ case "${1:-help}" in
   slippage-report) script slippage_report.py "${@:2}" && echo "Report: reports/slippage_report.md" ;;
   dm-load)    script dm_load.py "${@:2}" ;;
   dm-backtest) script dm_backtest.py "${@:2}" && echo "Report: reports/dm_backtest.md (trades: reports/dm_trades.csv)" ;;
+  top5-backtest) script top5_backtest.py "${@:2}" && echo "Report: reports/top5_backtest.md (picks: reports/top5_picks.csv)" ;;
+  top5)       script top5_today.py "${@:2}" ;;
   diagnose)   script diagnose_failures.py "${@:2}" && echo "Report: reports/diagnose_failures.md" ;;
   et-margin)  script et_margin.py "${@:2}" && echo "Report: reports/et_margin.md" ;;
   classic-backtest) script classic_backtest.py "${@:2}" && echo "Report: reports/classic_backtest.md (trades: reports/classic_trades.csv)" ;;
@@ -124,6 +126,8 @@ Usage: deploy/tradex.sh <command>
   slippage-report SL-1.0: real bid/ask cost of NIFTY options from the live quotes the signals service reads
   dm-load      DM-1.0: Groww daily candles for NIFTY 50 stocks + NIFTYBEES since 2015 (resumable)
   dm-backtest  DM-1.0: daily dip-buy (RSI(2) < 10 above the 200-day average) on NIFTY 50 stocks and NIFTYBEES
+  top5-backtest T5-1.0: how often the 09:20 top-5 NIFTY 50 picks rose, vs a random stock, and after costs (after stock-load)
+  top5         T5-1.0: show today's top-5 NIFTY 50 morning picks and how they did (--date YYYY-MM-DD)
   diagnose     Read-only: split every backtest's trades into gross edge, slippage and charges (docs/08)
   premium-backtest PR-1.0: hedged NIFTY iron fly held overnight (A weekend, B weekly VRP) on NSE daily options 2020-now
   classic-backtest CL-1.0: RK's classic list (long call/put, bull/bear spreads, long + hedged short straddle/strangle) on NSE daily options 2020-now

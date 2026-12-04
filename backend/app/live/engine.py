@@ -28,7 +28,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.market_time import IST, is_trading_day
-from app.db.models import PaperTrade, SignalTrade
+from app.db.models import PaperTrade, SignalTrade, StockPick
 from app.ema921 import bars as B
 from app.ema921 import engine as E
 from app.ema921 import loader as L
@@ -201,15 +201,16 @@ def exit_message(r: SignalTrade) -> str:
 
 
 def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None,
-                    extra: list[str] | None = None) -> str:
+                    extra: list[str] | None = None, picks: list | None = None) -> str:
     """ONE report for every trade alerted today: the numbered trades, then the 9/21 EMA paper
-    engine's 3-mode legs. The headline total adds up EVERY alerted trade (RK 2026-11-03)."""
+    engine's 3-mode legs, then the T5-1.0 morning stock picks. The headline total adds up EVERY
+    alerted trade (RK 2026-11-03)."""
     lines = [f"{PAPER} · Day report {day:%d %b %Y} · all strategies"]
-    ema_lines = _ema_lines(ema or [])
+    ema_lines = _ema_lines(ema or []) + _pick_lines(picks or [])
     if not rows:
-        lines.append("No numbered trades today.")
+        lines.append("No numbered option trades today.")
         lines += ema_lines
-        lines += _total_lines(rows, ema or [])
+        lines += _total_lines(rows, (ema or []) + (picks or []))
         lines += extra or []
         lines.append("Paper trades only. No order was placed.")
         return "\n".join(lines)
@@ -229,10 +230,27 @@ def summary_message(day: date, rows: list[SignalTrade], ema: list | None = None,
             wins = sum(1 for x in nets if x > 0)
             lines.append(f"{code}: {len(rs)} trades, {wins} winners, net {_rs(sum(nets))}")
     lines += ema_lines
-    lines += _total_lines(rows, ema or [])
+    lines += _total_lines(rows, (ema or []) + (picks or []))
     lines += extra or []
     lines.append("Paper trades only. No order was placed.")
     return "\n".join(lines)
+
+
+def _pick_lines(picks: list) -> list[str]:
+    if not picks:
+        return []
+    from app.top5.live import report_lines
+    return report_lines(picks)
+
+
+def day_picks(session: Session, day: date) -> list:
+    """T5-1.0 morning picks for the day report (never stops the report)."""
+    try:
+        return list(session.scalars(select(StockPick).where(StockPick.trade_date == day)))
+    except Exception:
+        session.rollback()
+        log.exception("T5-1.0 picks not added to the day report")
+        return []
 
 
 def _agent_notes(session: Session, day: date) -> list[str]:
@@ -277,9 +295,11 @@ def format_trade_no(day: date, n: int) -> str:
 
 
 def next_trade_no(session: Session, day: date) -> str:
-    """The next number for `day`, counted across ALL strategies (NN restarts at 01 each day).
-    One `signals` process writes this table, so max + 1 is safe."""
-    nos = session.scalars(select(SignalTrade.trade_no).where(SignalTrade.trade_date == day))
+    """The next number for `day`, counted across ALL strategies (NN restarts at 01 each day),
+    the T5-1.0 stock picks (stock_picks) included. One `signals` process writes both tables,
+    so max + 1 is safe."""
+    nos = list(session.scalars(select(SignalTrade.trade_no).where(SignalTrade.trade_date == day)))
+    nos += list(session.scalars(select(StockPick.trade_no).where(StockPick.trade_date == day)))
     used = [int(x.rsplit("-", 1)[1]) for x in nos if x and "-" in x]
     return format_trade_no(day, max(used, default=0) + 1)
 
@@ -335,12 +355,13 @@ def step(session: Session, client: Any, notifier: Any, strategies: tuple[str, ..
         if not state.summary_sent:
             rows = list(session.scalars(select(SignalTrade).where(SignalTrade.trade_date == today)))
             ema = list(session.scalars(select(PaperTrade).where(PaperTrade.trade_date == today)))
-            notifier.send(summary_message(today, rows, ema, _agent_notes(session, today)))
+            picks = day_picks(session, today)
+            notifier.send(summary_message(today, rows, ema, _agent_notes(session, today), picks))
             state.summary_sent = True
             if hasattr(notifier, "send_photo"):  # the same ONE report as a picture
                 try:
                     from app.live.report_card import render_png
-                    notifier.send_photo(render_png(today, rows, ema),
+                    notifier.send_photo(render_png(today, rows, ema, picks),
                                         f"PAPER day report {today:%d %b %Y}, all strategies. "
                                         "No order was placed.")
                 except Exception:  # a picture problem must never stop the signal engine

@@ -59,7 +59,7 @@ def _cash(r, qty: int, net: float | None) -> str:
     return f"Premium got {_rs(money)} · P&L {_rs(net, sign=True)} · margin n/a"
 
 
-def _layout(c: _Canvas, day: date, signals: list, ema: list) -> int:
+def _layout(c: _Canvas, day: date, signals: list, ema: list, picks: list | None = None) -> int:
     f_title, f_sub = _font(50, True), _font(30)
     f_h, f_b, f_bb, f_s = _font(40, True), _font(32), _font(32, True), _font(27)
     f_badge, f_badge_lbl = _font(34, True), _font(28)
@@ -70,7 +70,8 @@ def _layout(c: _Canvas, day: date, signals: list, ema: list) -> int:
     c.y += 70
 
     signals = sorted(signals, key=LE._order)
-    every = list(signals) + list(ema)  # every alerted trade counts in the headline
+    picks = sorted(picks or [], key=lambda r: r.rank)
+    every = list(signals) + list(ema) + picks  # every alerted trade counts in the headline
     nets = [n for n in (_net(r) for r in every) if n is not None]
     costs = sum(float(r.slippage or 0) + float(r.charges or 0) for r in every if r.status == "CLOSED")
     gross = sum(float(r.gross_pnl) for r in every if r.gross_pnl is not None)
@@ -81,6 +82,9 @@ def _layout(c: _Canvas, day: date, signals: list, ema: list) -> int:
     for r in ema:
         if _net(r) is not None:
             by_strat["9/21 EMA x3"] += _net(r)
+    for r in picks:
+        if _net(r) is not None:
+            by_strat[r.strategy] += _net(r)
 
     # Total card: the numbered trades
     top = c.y
@@ -204,6 +208,36 @@ def _layout(c: _Canvas, day: date, signals: list, ema: list) -> int:
                 if ema_nets else "Same cross as EMA-921, 3 ways")
         card("9/21 EMA paper engine", body, "", note)
 
+    # T5-1.0 morning stock picks (PAPER longs)
+    if picks:
+        from app.top5.live import EXIT_LABELS
+        body = []
+        for r in picks:
+            net = _net(r)
+            good = net is not None and net > 0
+            head = f"Trade #{r.trade_no} · {r.strategy} · {r.rank}) {r.symbol}"
+            how = EXIT_LABELS.get(r.exit_reason, r.exit_reason) if r.exit_time is not None else "still open"
+            sub = (f"{_hm(r.entry_time)} → {_hm(r.exit_time)} · {how}" if r.entry_time is not None
+                   else "no 09:20 entry yet")
+            leg = f"BUY {r.qty or '–'} sh · {_px(r.entry_fill)} → {_px(r.exit_fill)}"
+
+            def draw(y, head=head, sub=sub, leg=leg, net=net, good=good, rk=str(r.rank)):
+                c.rrect((PAD + 40, y + 6, PAD + 128, y + 94), 22, BLUE_LIGHT)
+                c.text((PAD + 84, y + 50), rk, _font(30, True), BLUE, anchor="mm")
+                c.text((PAD + 152, y), head, f_bb)
+                c.text((PAD + 152, y + 46), sub, f_s, MUTED)
+                c.text((PAD + 152, y + 88), leg, f_s, MUTED)
+                if net is None:
+                    c.pill(W - PAD - 40, y + 50, "open", f_bb, MUTED, LINE)
+                else:
+                    c.pill(W - PAD - 40, y + 50, _rs(net, sign=True), f_bb,
+                           GREEN if good else RED, GREEN_LIGHT if good else RED_LIGHT)
+            body.append((draw, 146))
+        pn = [n for n in (_net(r) for r in picks) if n is not None]
+        note = "PAPER longs, 09:20 → stop / target / 15:00" + (
+            f" · subtotal {_rs(sum(pn), sign=True)}" if pn else "")
+        card("Top-5 morning picks", body, "", note)
+
     top = c.y
     c.rrect((PAD, top, W - PAD, top + 150), 44, CARD)
     c.circle(PAD + 100, top + 75, 52, BLUE_LIGHT)
@@ -214,12 +248,13 @@ def _layout(c: _Canvas, day: date, signals: list, ema: list) -> int:
     return int(c.y)
 
 
-def render_png(day: date, signals: list, ema: list | None = None) -> bytes:
-    """PNG bytes of the one day report: signal_trades rows (+ paper_trades rows, if any)."""
+def render_png(day: date, signals: list, ema: list | None = None, picks: list | None = None) -> bytes:
+    """PNG bytes of the one day report: signal_trades rows (+ paper_trades rows and T5-1.0
+    stock_picks rows, if any)."""
     ema = ema or []
-    h = _layout(_Canvas(10, draw=False), day, signals, ema)
+    h = _layout(_Canvas(10, draw=False), day, signals, ema, picks)
     c = _Canvas(h, draw=True)
-    _layout(c, day, signals, ema)
+    _layout(c, day, signals, ema, picks)
     buf = io.BytesIO()
     c.img.save(buf, format="PNG", optimize=True)
     return buf.getvalue()

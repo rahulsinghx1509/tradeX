@@ -32,13 +32,15 @@ def main() -> int:
     with get_sessionmaker()() as session:
         rows = list(session.scalars(select(SignalTrade).where(SignalTrade.trade_date == day)))
         ema = list(session.scalars(select(PaperTrade).where(PaperTrade.trade_date == day)))
-    text = LE.summary_message(day, rows, ema)
+        picks = LE.day_picks(session, day)
+        text = LE.summary_message(day, rows, ema, picks=picks)
     print(text)
     notifier = get_notifier(get_settings())
     notifier.send(text)
-    notifier.send_photo(render_png(day, rows, ema),
+    notifier.send_photo(render_png(day, rows, ema, picks),
                         f"PAPER day report {day:%d %b %Y}, all strategies. No order was placed.")
-    print(f"\nSent to Telegram: {len(rows)} numbered trades, {len(ema)} 9/21 EMA paper legs.")
+    print(f"\nSent to Telegram: {len(rows)} numbered trades, {len(ema)} 9/21 EMA paper legs, "
+          f"{len(picks)} top-5 morning picks.")
     return 0
 
 
