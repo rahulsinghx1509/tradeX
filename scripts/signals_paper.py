@@ -11,6 +11,7 @@ Usage (from the repository root):
 On the server it runs by itself as the "signals" service. Settings in .env:
     SIGNALS_STRATEGIES=all  SIGNALS_MODE=ATM_BUY   SIGNALS_OFF=1 keeps it switched off
     SLIPPAGE_LOG_OFF=1 stops the SL-1.0 live bid/ask quote readings (docs/01 §33)
+    TOP5_OFF=1 stops the T5-1.0 09:21 top-5 NIFTY 50 morning picks (docs/01 §34)
 """
 
 import argparse
@@ -19,8 +20,6 @@ import os
 import time as _time
 
 import _bootstrap  # noqa: F401
-from ema921_paper import SafeNotifier
-
 from app.agent import live as AG
 from app.alerts.telegram import get_notifier
 from app.core.config import get_settings
@@ -32,6 +31,8 @@ from app.live import engine as LE
 from app.providers.base import ProviderError
 from app.providers.groww import GrowwProvider
 from app.slippage import sampler as SL
+from app.top5 import live as T5
+from ema921_paper import SafeNotifier
 
 setup_logging()
 log = logging.getLogger("signals")
@@ -62,6 +63,9 @@ def main() -> int:
     # SL-1.0: read live bid/ask quotes to measure real slippage (quotes only, never orders).
     slip_on = os.environ.get("SLIPPAGE_LOG_OFF", "").strip() not in ("1", "true", "yes")
     slip_state = SL.SamplerState()
+    # T5-1.0: 09:21 top-5 NIFTY 50 morning picks, PAPER longs (never orders).
+    top5_on = os.environ.get("TOP5_OFF", "").strip() not in ("1", "true", "yes")
+    top5_state = T5.Top5State()
     Session = get_sessionmaker()
     log.info("PAPER signal engine started: %s, mode %s. No orders, ever.", ",".join(strategies), a.mode)
     while True:
@@ -83,6 +87,13 @@ def main() -> int:
                     except Exception:
                         session.rollback()
                         log.exception("SL-1.0 quote sampler failed this minute; signals go on")
+            if top5_on:  # after the signals, so it never delays an option alert
+                with Session() as session:
+                    try:
+                        log.info(T5.step(session, client, notifier, top5_state, utc_now()))
+                    except Exception:
+                        session.rollback()
+                        log.exception("T5-1.0 morning picks failed this minute; signals go on")
         except ProviderError as exc:
             log.error("Groww unavailable: %s", exc)
         except Exception:

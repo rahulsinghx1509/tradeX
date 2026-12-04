@@ -509,3 +509,42 @@ class DailyBar(Base):
     low: Mapped[float | None] = mapped_column(Price)
     close: Mapped[float | None] = mapped_column(Price)
     volume: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class StockPick(Base):
+    """T5-1.0: one of the 09:20 top-5 NIFTY 50 morning picks, a PAPER long (app/top5). Never an
+    order. `trade_no` shares the day's YYYYMMDD-NN sequence with signal_trades, so the day report
+    numbers every trade once. Entry = the 09:20 5-minute bar's open; exit at stop, target or the
+    15:00 bar's open."""
+
+    __tablename__ = "stock_picks"
+    __table_args__ = (UniqueConstraint("strategy", "trade_date", "symbol", name="uq_stock_pick"),
+                      UniqueConstraint("trade_no", name="uq_stock_pick_no"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    trade_no: Mapped[str | None] = mapped_column(String(16))
+    strategy: Mapped[str] = mapped_column(String(16))  # T5-1.0
+    trade_date: Mapped[date] = mapped_column(Date, index=True)
+    rank: Mapped[int] = mapped_column(Integer)
+    symbol: Mapped[str] = mapped_column(String(32))
+    points: Mapped[int] = mapped_column(Integer)
+    reasons: Mapped[str] = mapped_column(String(400))
+    ref_price: Mapped[float] = mapped_column(Price)  # 09:15 bar close, known at 09:20
+    atr: Mapped[float] = mapped_column(Price)        # daily ATR(14) to the day before
+    entry_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    entry_price: Mapped[float | None] = mapped_column(Price)
+    entry_fill: Mapped[float | None] = mapped_column(Price)
+    stop: Mapped[float | None] = mapped_column(Price)
+    target: Mapped[float | None] = mapped_column(Price)
+    qty: Mapped[int | None] = mapped_column(Integer)
+    exit_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    exit_price: Mapped[float | None] = mapped_column(Price)
+    exit_fill: Mapped[float | None] = mapped_column(Price)
+    exit_reason: Mapped[str | None] = mapped_column(String(12))
+    gross_pnl: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    slippage: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    charges: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    net_pnl: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    status: Mapped[str] = mapped_column(String(8))  # OPEN / CLOSED / NO_ENTRY
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

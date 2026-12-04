@@ -933,3 +933,29 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   Commands: `tradex.sh dm-load` (Groww 1-day candles from 2015, resumable), `tradex.sh dm-backtest`
   (reports/dm_backtest.md + dm_trades.csv). Result pending.
 
+
+## 34. T5-1.0: 09:21 top-5 NIFTY 50 morning picks, PAPER (2026-12-04)
+
+- **RK, 2026-12-04**: wants a morning alert ranking the NIFTY 50 stocks with the top 5 that might go
+  up today ("lets start with top 5"). Agreed framing: a ranked watchlist to support RK's own
+  judgment, not a reliable prediction (IS-1.0 stock setups and DM-1.0 all failed after costs).
+  PAPER only, never orders.
+- Rules T1-T11 in `backend/app/top5/__init__.py`, fixed before any result, hand-picked, not fitted:
+  gates (above the 50-day average, |gap| <= 3%, every reading present, split guard), points out of
+  7 (above the 20-day +1, RSI(2) < 10 dip +2 or RSI(14) < 35 / 3-day fall >= 3% +1, beat NIFTY over
+  20 days +1, opening 5-minute volume >= 1.5x +1, stronger than NIFTY at 09:20 +1, first 5-minute
+  bar green +1), at least 4 points, top 5. Market filter: VJ-1.0 VIX jump (missing VIX also blocks),
+  NIFTY down 1.5%+ yesterday, NIFTY down 1%+ at 09:20.
+- Each pick is a PAPER long: entry the 09:20 5-minute open, stop 0.5 x daily ATR (0.5-2%), target
+  1.5R, out at 15:00; ₹1,000 risk, ₹1L max a position; IS-1.0 intraday costs + 0.05% slippage.
+- Data: the 5-minute candles `stock-load` saved (stock_candles, from Nov 2023); daily bars built
+  from them. Live, the `signals` service tops them up 08:45-09:20.
+- Pass bar, two parts: W the picks' 09:20 -> 15:00 move beats a random NIFTY 50 stock by >= 0.10%
+  a pick (t >= 2, every year); T trading them: >= 100 trades, PF >= 1.10, every year > 0,
+  DD < ₹25k, net > 0 at 2x slippage and without the best 5. Whatever the verdict, it stays PAPER.
+- Live: inside `signals` at 09:21 (after the option alerts, so it never delays them), ONE plain-text
+  message with all 5 picks (reason, entry zone, stop, target, size); trade numbers share the day's
+  YYYYMMDD-NN sequence (table `stock_picks`, migration 0012); EXIT message per pick; listed in the
+  15:05 day report (text + picture) and its total. `TOP5_OFF=1` in .env switches it off.
+- Commands: `tradex.sh top5-backtest` (reports/top5_backtest.md + top5_picks.csv), `tradex.sh top5`
+  (today's picks; Telegram is down). Result pending.

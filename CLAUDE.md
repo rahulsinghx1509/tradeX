@@ -94,6 +94,9 @@ Read these before doing any work:
 - 🔀 2026-12-01 RK chose "both" (docs/01 §33): SL-1.0 live bid/ask quotes in the `signals` service (`backend/app/slippage/`,
   table quote_samples, `tradex.sh slippage-report`) to measure real slippage; DM-1.0 daily dip-buy on NIFTY 50 stocks +
   NIFTYBEES (`backend/app/dipbuy/`, table daily_bars, `tradex.sh dm-load` then `dm-backtest`). Results pending.
+- 🔀 2026-12-04 RK: T5-1.0 top-5 NIFTY 50 morning picks (docs/01 §34), `backend/app/top5/`: 09:21 PAPER
+  watchlist inside `signals` (table stock_picks), in the day report; `tradex.sh top5-backtest`, `tradex.sh top5`.
+  A ranked watchlist, not a prediction. Backtest result pending.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
@@ -126,5 +129,7 @@ Read these before doing any work:
 - `backend/app/classic/` – CL-1.0 RK's classic option strategies on fo_daily closes (rules + bar in `__init__.py`, engine reuses premium's book/fills, report).
 - `backend/app/slippage/` – SL-1.0 live quote sampler (inside `signals`, quotes only) + real-slippage report.
 - `backend/app/dipbuy/` – DM-1.0 daily dip-buy on NIFTY 50 stocks / NIFTYBEES: rules + bar in `__init__.py`, delivery costs, engine, loader, report.
+- `backend/app/top5/` – T5-1.0 top-5 NIFTY 50 morning picks: rules + bar in `__init__.py`, engine (daily bars from
+  5-minute candles, points, market filter, exits), report, `live.py` (09:21 step inside `signals`).
 - `backend/app/stocks/` – intraday stocks (NIFTY 50 + Next 50): 5-minute loader (`tradex.sh stock-load`), IS-1.0 rules (`rules.py`), engine, `stock-backtest`.
 - Tests: `cd backend && python -m pytest` (SQLite); set `TEST_DATABASE_URL` to run on PostgreSQL.
