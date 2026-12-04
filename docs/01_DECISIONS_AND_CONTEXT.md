@@ -931,5 +931,20 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   guard: close / previous close outside 0.70-1.43 restarts the symbol and drops a trade held across it.
   Same 7-check bar as CL-1.0; two judged rows. Reference: NIFTYBEES buy and hold.
   Commands: `tradex.sh dm-load` (Groww 1-day candles from 2015, resumable), `tradex.sh dm-backtest`
-  (reports/dm_backtest.md + dm_trades.csv). Result pending.
+  (reports/dm_backtest.md + dm_trades.csv).
+- **DM-1.0 result (RK's server run 2026-12-04): both rows FAIL.** Not tuned.
+  - Data: Groww 1-day candles only go back to 2020-01-01 (not 2015) for stocks, and NIFTYBEES only
+    from about Oct 2024. Groww's daily stock candles are NOT adjusted for splits / bonuses (RELIANCE
+    2024-10-28 0.50x, BAJFINANCE 2025-06-16 0.10x, HDFCBANK 2025-08-26 0.50x, ...); the D8 guard
+    caught them and no trade was dropped.
+  - DM-S (NIFTY 50 stocks): 1,134 trades, 54% win, gross +₹82,185, costs ₹137,217 (slippage ₹21,346,
+    charges ₹115,870), net -₹55,031, PF 0.79, max DD ₹80,098, 2x slip -₹76,377, w/o best 5 -₹66,401,
+    43% of months up. Years: 2020 +₹11,010, 2021 -₹10,433, 2022 -₹26,133, 2023 -₹11,512,
+    2024 -₹10,815, 2025 -₹12,701, 2026 +₹5,553. Only "trades >= 60" passed.
+  - DM-E (NIFTYBEES): 6 trades, net +₹2,210 (too few to judge). Buy and hold over the same 1.1 years:
+    +₹386.
+  - Reading: the first gross edge in the project that is clearly not noise (t-stat 4.16, ₹72 a trade
+    = 0.36% on ₹20k), but delivery charges are ₹102 a trade (0.51%: STT 0.1% each side ₹40, two ₹20
+    orders, DP ~₹16, GST, stamp). Even with zero brokerage the net would be about break-even. The
+    edge is real but smaller than India's delivery STT + fixed charges at ₹20k positions.
 

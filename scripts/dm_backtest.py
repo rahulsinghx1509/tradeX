@@ -44,6 +44,14 @@ def main() -> int:
     meta = [f"Data: {len(stock_data)} NIFTY 50 stocks + {'NIFTYBEES' if etf_data else 'no ETF'}, "
             f"{min(all_days)} to {max(all_days)} (Groww 1-day candles; today's members only, so "
             "survivorship bias flatters DM-S)."]
+    if etf_data:
+        e = etf_data[D.ETF_SYMBOL]["trade_date"]
+        meta.append(f"NIFTYBEES daily data: {e.min()} to {e.max()} ({len(e)} days; 200 are needed "
+                    "before the first signal).")
+    starts = sorted(b["trade_date"].min() for b in stock_data.values())
+    if starts:
+        meta.append(f"Stock data starts: earliest {starts[0]}, median {starts[len(starts) // 2]}, "
+                    f"latest {starts[-1]}.")
     text = R.build(rows, bh, meta)
     out = Path(REPO_ROOT) / "reports"
     out.mkdir(exist_ok=True)

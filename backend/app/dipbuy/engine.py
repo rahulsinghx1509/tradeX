@@ -194,6 +194,7 @@ def summarize(trades: list[Trade]) -> dict:
         "without_best": float(without), "years": {int(k): float(v) for k, v in years.items()},
         "months_up": float((months > 0).mean()), "months": len(months),
         "avg_days": float(df["days_held"].mean()),
+        "first": df["entry_day"].min(), "last": df["exit_day"].max(),
         "gross_t": float(df["gross"].mean() / (df["gross"].std(ddof=1) / math.sqrt(len(df))))
         if len(df) > 1 and df["gross"].std(ddof=1) > 0 else math.nan,
     }

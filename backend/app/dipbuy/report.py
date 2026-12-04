@@ -41,10 +41,11 @@ def build(rows: dict[str, tuple[E.Result, dict]], bh: dict | None, meta: list[st
         if not s.get("trades"):
             L.append("No trades.")
             continue
-        L += ["Checks: " + "; ".join(f"{k} {'✅' if v else '❌'}" for k, v in s["checks"].items()), "",
+        L += ["Checks: " + "; ".join(f"{k} {'pass' if v else 'FAIL'}" for k, v in s["checks"].items()), "",
               f"Average net a trade {_rs(s['avg'])}, gross t-stat {s['gross_t']:.2f}, average hold "
               f"{s['avg_days']:.1f} days, worst trade {_rs(s['worst'])}, best {_rs(s['best'])}.",
-              f"Slippage {_rs(s['slip'])}, charges {_rs(s['charges'])}.",
+              f"Slippage {_rs(s['slip'])}, charges {_rs(s['charges'])}. First entry {s['first']}, "
+              f"last exit {s['last']}.",
               "Net by year: " + ", ".join(f"{y} {_rs(v)}" for y, v in s["years"].items()) + ".",
               f"Signals not filled (no open): {res.no_fill}; skipped because every slot was in use: "
               f"{res.full_days}; trades dropped across a suspected split: {res.dropped}."]
