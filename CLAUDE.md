@@ -99,6 +99,8 @@ Read these before doing any work:
   watchlist inside `signals` (table stock_picks), in the day report; `tradex.sh top5-backtest`, `tradex.sh top5`.
   A ranked watchlist, not a prediction. Result 2026-12-04: BOTH FAIL (picks no better than a random NIFTY 50 stock,
   -0.031%/pick, t -1.05; trading 2,447 picks gross -₹53k, net -₹4.23L, PF 0.62, every year down). Not tuned.
+- 🔀 2026-12-04 RK: DM-2.0 swing dip-buy (docs/01 §35): NIFTY 50 stocks, 2 x ₹50k, RSI(2) < 5 above SMA200,
+  hold 5-10 days, same bar; `tradex.sh dm-swing` (needs `dm-load`). Result pending.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
@@ -130,7 +132,7 @@ Read these before doing any work:
   `intraday.py` (signals, exits, option pricing), `swing.py` (fo_daily), `walkforward.py` (monthly pick + account), report, loader.
 - `backend/app/classic/` – CL-1.0 RK's classic option strategies on fo_daily closes (rules + bar in `__init__.py`, engine reuses premium's book/fills, report).
 - `backend/app/slippage/` – SL-1.0 live quote sampler (inside `signals`, quotes only) + real-slippage report.
-- `backend/app/dipbuy/` – DM-1.0 daily dip-buy on NIFTY 50 stocks / NIFTYBEES: rules + bar in `__init__.py`, delivery costs, engine, loader, report.
+- `backend/app/dipbuy/` – DM-1.0 daily dip-buy (+ DM-2.0 swing, rules W1-W5, `scripts/dm_swing.py`) on NIFTY 50 stocks / NIFTYBEES: rules + bar in `__init__.py`, delivery costs, engine, loader, report.
 - `backend/app/top5/` – T5-1.0 top-5 NIFTY 50 morning picks: rules + bar in `__init__.py`, engine (daily bars from
   5-minute candles, points, market filter, exits), report, `live.py` (09:21 step inside `signals`).
 - `backend/app/stocks/` – intraday stocks (NIFTY 50 + Next 50): 5-minute loader (`tradex.sh stock-load`), IS-1.0 rules (`rules.py`), engine, `stock-backtest`.

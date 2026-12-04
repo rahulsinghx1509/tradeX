@@ -64,7 +64,8 @@ def segments(bars: pd.DataFrame) -> tuple[pd.Series, list[tuple[date, float]]]:
     return seg, [(d, float(r)) for d, r, s in zip(bars["trade_date"], ratio, sus, strict=True) if s]
 
 
-def indicators(bars: pd.DataFrame) -> tuple[pd.DataFrame, list[tuple[date, float]]]:
+def indicators(bars: pd.DataFrame, rsi_below: float = D.RSI_BELOW
+               ) -> tuple[pd.DataFrame, list[tuple[date, float]]]:
     """bars: trade_date, open, close (one symbol, sorted). Adds seg, sma200, sma5, rsi2."""
     b = bars.sort_values("trade_date").reset_index(drop=True).copy()
     b["seg"], sus = segments(b)
@@ -72,7 +73,7 @@ def indicators(bars: pd.DataFrame) -> tuple[pd.DataFrame, list[tuple[date, float
     b["sma200"] = g.transform(lambda s: s.rolling(D.SMA_LONG, min_periods=D.SMA_LONG).mean())
     b["sma5"] = g.transform(lambda s: s.rolling(D.SMA_EXIT, min_periods=D.SMA_EXIT).mean())
     b["rsi2"] = g.transform(rsi_wilder)
-    b["signal"] = (b["close"] > b["sma200"]) & (b["rsi2"] < D.RSI_BELOW)
+    b["signal"] = (b["close"] > b["sma200"]) & (b["rsi2"] < rsi_below)
     b["exit_ok"] = b["close"] > b["sma5"]
     return b, sus
 
@@ -88,14 +89,17 @@ def _price_trade(sym: str, sig: date, ent: date, ex: date, qty: int, po: float, 
                  ch, round(gross - slip - ch, 2), round(gross - 2 * slip - ch, 2))
 
 
-def run(data: dict[str, pd.DataFrame], slots: int, slot_rupees: float, etf: bool = False) -> Result:
-    """Walk every trading day. data: symbol -> daily bars (trade_date, open, close)."""
+def run(data: dict[str, pd.DataFrame], slots: int, slot_rupees: float, etf: bool = False,
+        rsi_below: float = D.RSI_BELOW, hold_min: int = 0, hold_max: int = D.HOLD_MAX) -> Result:
+    """Walk every trading day. data: symbol -> daily bars (trade_date, open, close).
+    DM-1.0 defaults; DM-2.0 passes rsi_below=5, hold_min=5, hold_max=10 (the SMA5 exit only counts
+    once the position has been held hold_min days)."""
     res = Result()
     prepared: dict[str, pd.DataFrame] = {}
     for sym, bars in data.items():
         if bars is None or bars.empty:
             continue
-        b, sus = indicators(bars)
+        b, sus = indicators(bars, rsi_below)
         res.suspects += [(sym, d, r) for d, r in sus]
         prepared[sym] = b.set_index("trade_date")
     if not prepared:
@@ -146,10 +150,10 @@ def run(data: dict[str, pd.DataFrame], slots: int, slot_rupees: float, etf: bool
             if row["seg"] != pos["seg"]:
                 pending_exit.add(sym)  # suspected split: get out, trade is dropped
                 pos["why"] = "SPLIT"
-            elif bool(row["exit_ok"]):
+            elif bool(row["exit_ok"]) and pos["n"] >= hold_min:
                 pending_exit.add(sym)
                 pos["why"] = "SMA5"
-            elif pos["n"] >= D.HOLD_MAX:
+            elif pos["n"] >= hold_max:
                 pending_exit.add(sym)
                 pos["why"] = "TIME"
         for sym, b in prepared.items():

@@ -23,8 +23,10 @@ def _row(name: str, s: dict) -> str:
             f"{_rs(s['without_best'])} | {s['months_up']:.0%} | **{s['verdict']}** |")
 
 
-def build(rows: dict[str, tuple[E.Result, dict]], bh: dict | None, meta: list[str]) -> str:
-    L = ["# DM-1.0: daily dip-buy in NIFTY 50 stocks and NIFTYBEES", "",
+def build(rows: dict[str, tuple[E.Result, dict]], bh: dict | None, meta: list[str],
+          title: str = "DM-1.0: daily dip-buy in NIFTY 50 stocks and NIFTYBEES") -> str:
+    one = len(rows) == 1
+    L = [f"# {title}", "",
          "Rules and bar fixed in `backend/app/dipbuy/__init__.py` before this run. "
          "Backtest only, no orders.", ""]
     L += meta + [""]
@@ -54,6 +56,7 @@ def build(rows: dict[str, tuple[E.Result, dict]], bh: dict | None, meta: list[st
             more = f" and {len(res.suspects) - 15} more" if len(res.suspects) > 15 else ""
             L.append(f"Suspected splits/bonuses (close / previous close outside {D.SPLIT_GUARD}): "
                      f"{shown}{more}.")
-    L += ["", "Two rows are judged, so a PASS could still be luck: PAPER first, only after RK approves. "
+    first = ("One more test on the same data" if one else "Two rows are judged")
+    L += ["", f"{first}, so a PASS could still be luck: PAPER first, only after RK approves. "
           "A FAIL is recorded, not tuned.", "No order was placed."]
     return "\n".join(L) + "\n"

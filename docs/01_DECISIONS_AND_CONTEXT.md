@@ -981,3 +981,19 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   year down (2024 -₹1.38L, 2025 -₹1.77L, 2026 -₹1.08L), 2 of 35 months up. Exits: 1,369 square-off,
   712 stop, 358 target. Recorded, not tuned. Same lesson as IS-1.0 / DM-1.0: these textbook signals
   carry no intraday edge in NIFTY 50 stocks. The live alert's fate is RK's call (on, or `TOP5_OFF=1`).
+
+## 35. DM-2.0: swing dip-buy in NIFTY 50 stocks, fewer and bigger trades (2026-12-04)
+
+- **RK, 2026-12-04**: "Swing, not intraday. Rebuild the dip-buy with fewer, bigger trades: ₹50k
+  positions, a hold of 5 to 10 days, and only the strongest signals." Backtest only, no orders.
+- Why it might help: DM-1.0 had a real gross edge (₹72 a trade, 0.36%) but charges of ~₹102 a trade
+  (0.51%) at ₹20k. At ₹50k the fixed parts (₹20 brokerage cap per order, DP ~₹16) shrink as a share,
+  so charges should fall to roughly 0.34% of the position (estimate from the cost formula, not
+  a result). STT (0.1% each side) and stamp do not shrink with size, so charges alone fall by about
+  a third, not by half; the rest has to come from a bigger move per trade (longer hold, deeper dips).
+- Rules W1-W5 in `backend/app/dipbuy/__init__.py`, fixed before the run: NIFTY 50 stocks only;
+  close > SMA(200) and RSI(2) < 5 (DM-1.0 used 10); 2 x ₹50k; the close > SMA(5) exit only counts
+  after 5 trading days held, always out by day 10; next-open fills, no stop; same costs, slippage
+  (0.05% a side), split guard and the same seven-check pass bar as DM-1.0. One judged row (DM-W).
+- Command: `tradex.sh dm-swing` (uses the bars `dm-load` already stored) -> reports/dm_swing.md and
+  dm_swing_trades.csv. Result pending. A FAIL is recorded, not tuned; a PASS is PAPER first.
