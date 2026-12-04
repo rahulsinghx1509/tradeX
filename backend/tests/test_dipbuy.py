@@ -114,3 +114,33 @@ def test_store_roundtrip(session):
 def test_buy_and_hold_reference():
     bh = E.buy_and_hold(_bars([100, 110, 120]), date(2020, 1, 1))
     assert bh["net"] > 0 and bh["end"] == date(2020, 1, 3)
+
+
+# ----------------------------------------------------------------------------- DM-2.0 swing
+def test_swing_signals_are_a_subset_of_dm1():
+    c = _uptrend_with_dip()
+    s10, _ = E.indicators(_bars(c))
+    s5, _ = E.indicators(_bars(c), D.W_RSI_BELOW)
+    assert not (s5["signal"] & ~s10["signal"]).any()
+    assert s5["signal"].sum() <= s10["signal"].sum()
+
+
+def test_swing_sma5_exit_waits_for_hold_min():
+    data = {"AAA": _bars(_uptrend_with_dip())}
+    quick = E.run(data, 5, 20_000)
+    swing = E.run(data, D.W_SLOTS, D.W_SLOT_RUPEES, rsi_below=100.0,
+                  hold_min=D.W_HOLD_MIN, hold_max=D.W_HOLD_MAX)
+    assert quick.trades[0].days_held < D.W_HOLD_MIN  # DM-1.0 is out early on the bounce
+    t = swing.trades[0]
+    assert t.reason == "SMA5" and t.days_held == D.W_HOLD_MIN
+    assert t.qty == int(D.W_SLOT_RUPEES // t.entry)
+
+
+def test_swing_time_exit_at_hold_max():
+    c = _uptrend_with_dip()
+    for i in range(232, 260):
+        c[i] = c[231] * (1 - 0.001 * (i - 231))  # never closes above SMA5
+    res = E.run({"AAA": _bars(c)}, D.W_SLOTS, D.W_SLOT_RUPEES, rsi_below=100.0,
+                hold_min=D.W_HOLD_MIN, hold_max=D.W_HOLD_MAX)
+    t = res.trades[0]
+    assert t.reason == "TIME" and t.days_held == D.W_HOLD_MAX

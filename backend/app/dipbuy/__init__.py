@@ -36,6 +36,20 @@ literature, e.g. Connors & Alvarez's RSI(2) rules; nothing is fitted on our data
   of the months with trades net > 0. Two rows are judged, so a PASS could still be luck: PAPER
   first, after RK approves. A FAIL is recorded, not tuned.
 - Reference only (never judged): NIFTYBEES bought on the first eligible day and held to the end.
+
+DM-2.0 swing (RK 2026-12-04, after DM-1.0 failed with a real gross edge smaller than charges):
+"fewer, bigger trades: ₹50k positions, a hold of 5 to 10 days, and only the strongest signals".
+Fixed here before any run; everything not listed is the same as DM-1.0 (D1-D3, D5, D8, D9, D10).
+- W1 One judged row, DM-W: NIFTY 50 stocks only (NIFTYBEES has ~2 years of data: too few trades).
+- W2 Strongest signals only: close > SMA(200) and RSI(2) < W_RSI_BELOW (5, half of DM-1.0's 10).
+  More signals than free slots: lowest RSI(2) first (unchanged).
+- W3 Size: W_SLOTS positions of W_SLOT_RUPEES (2 x ₹50k = ₹1L, no leverage, not compounded).
+- W4 Hold 5 to 10 days: the close > SMA(5) exit only counts once the position has been held
+  W_HOLD_MIN trading days (entry day = day 1); always out after W_HOLD_MAX days. Exits still fill
+  at the next open. No stop loss.
+- W5 Same seven-check pass bar (D10). The thresholds above are RK's / the textbook's round numbers,
+  not fitted; this is one more test on the same data, so a PASS is still PAPER first. A FAIL is
+  recorded, not tuned.
 """
 
 from datetime import date
@@ -51,6 +65,11 @@ SPLIT_GUARD = (0.70, 1.43)
 SLIP_PCT = 0.0005  # 0.05% a side
 ETF_SYMBOL = "NIFTYBEES"
 STOCK_INDEX = "NIFTY 50"
+
+# DM-2.0 swing
+W_RSI_BELOW = 5.0
+W_HOLD_MIN, W_HOLD_MAX = 5, 10
+W_SLOTS, W_SLOT_RUPEES = 2, 50_000.0
 
 # Pass bar
 MIN_TRADES = 60
