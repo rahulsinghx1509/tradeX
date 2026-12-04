@@ -12,6 +12,7 @@ On the server it runs by itself as the "signals" service. Settings in .env:
     SIGNALS_STRATEGIES=all  SIGNALS_MODE=ATM_BUY   SIGNALS_OFF=1 keeps it switched off
     SLIPPAGE_LOG_OFF=1 stops the SL-1.0 live bid/ask quote readings (docs/01 §33)
     TOP5_OFF=1 stops the T5-1.0 09:21 top-5 NIFTY 50 morning picks (docs/01 §34)
+    DIPBUY_OFF=1 stops the DM-2.0 swing dip-buy PAPER trades (docs/01 §35)
 """
 
 import argparse
@@ -27,6 +28,7 @@ from app.alerts.telegram import get_notifier
 from app.core.config import get_settings
 from app.core.log_setup import setup_logging
 from app.db.session import get_sessionmaker
+from app.dipbuy import live as DM
 from app.ema921 import engine as E
 from app.ema921.paper import utc_now
 from app.live import engine as LE
@@ -67,6 +69,9 @@ def main() -> int:
     # T5-1.0: 09:21 top-5 NIFTY 50 morning picks, PAPER longs (never orders).
     top5_on = os.environ.get("TOP5_OFF", "").strip() not in ("1", "true", "yes")
     top5_state = T5.Top5State()
+    # DM-2.0: swing dip-buy, evening plan + fills at the next open, PAPER (never orders).
+    dip_on = os.environ.get("DIPBUY_OFF", "").strip() not in ("1", "true", "yes")
+    dip_state = DM.DipState()
     Session = get_sessionmaker()
     log.info("PAPER signal engine started: %s, mode %s. No orders, ever.", ",".join(strategies), a.mode)
     while True:
@@ -95,6 +100,13 @@ def main() -> int:
                     except Exception:
                         session.rollback()
                         log.exception("T5-1.0 morning picks failed this minute; signals go on")
+            if dip_on:  # last, so it never delays an option alert
+                with Session() as session:
+                    try:
+                        log.info(DM.step(session, client, notifier, dip_state, utc_now()))
+                    except Exception:
+                        session.rollback()
+                        log.exception("DM-2.0 dip-buy step failed this minute; signals go on")
         except ProviderError as exc:
             log.error("Groww unavailable: %s", exc)
         except Exception:

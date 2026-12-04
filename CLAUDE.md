@@ -100,7 +100,11 @@ Read these before doing any work:
   A ranked watchlist, not a prediction. Result 2026-12-04: BOTH FAIL (picks no better than a random NIFTY 50 stock,
   -0.031%/pick, t -1.05; trading 2,447 picks gross -₹53k, net -₹4.23L, PF 0.62, every year down). Not tuned.
 - 🔀 2026-12-04 RK: DM-2.0 swing dip-buy (docs/01 §35): NIFTY 50 stocks, 2 x ₹50k, RSI(2) < 5 above SMA200,
-  hold 5-10 days, same bar; `tradex.sh dm-swing` (needs `dm-load`). Result pending.
+  hold 5-10 days, same bar; `tradex.sh dm-swing` (needs `dm-load`). Result 2026-12-04: FAIL 5 of 7 (~286 trades, net ~+₹63k,
+  gross t 3.7, charges 0.34%/trade; fails max DD < ₹20k and every year > 0: 2022 -₹11.6k, 2025 -₹26.2k). First rule profitable after costs. Not tuned.
+  RK 2026-12-04: DM-2.0 runs live as PAPER (`backend/app/dipbuy/live.py` in `signals`, table dip_trades, evening plan +
+  fills at the next open, in the day report; `tradex.sh dm-paper`, `DIPBUY_OFF=1`). DM-2.1 (A = + NIFTY > SMA200 filter, B = A + 3 x ₹33k)
+  must pass on NIFTY 50 AND Next 50 (`dm-load` then `dm-refine`). Result pending.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
@@ -132,7 +136,7 @@ Read these before doing any work:
   `intraday.py` (signals, exits, option pricing), `swing.py` (fo_daily), `walkforward.py` (monthly pick + account), report, loader.
 - `backend/app/classic/` – CL-1.0 RK's classic option strategies on fo_daily closes (rules + bar in `__init__.py`, engine reuses premium's book/fills, report).
 - `backend/app/slippage/` – SL-1.0 live quote sampler (inside `signals`, quotes only) + real-slippage report.
-- `backend/app/dipbuy/` – DM-1.0 daily dip-buy (+ DM-2.0 swing, rules W1-W5, `scripts/dm_swing.py`) on NIFTY 50 stocks / NIFTYBEES: rules + bar in `__init__.py`, delivery costs, engine, loader, report.
+- `backend/app/dipbuy/` – DM-1.0 daily dip-buy (+ DM-2.0 swing W1-W5, `live.py` PAPER; DM-2.1 R1-R5, `scripts/dm_refine.py`) on NIFTY 50 stocks / NIFTYBEES: rules + bar in `__init__.py`, delivery costs, engine, loader, report.
 - `backend/app/top5/` – T5-1.0 top-5 NIFTY 50 morning picks: rules + bar in `__init__.py`, engine (daily bars from
   5-minute candles, points, market filter, exits), report, `live.py` (09:21 step inside `signals`).
 - `backend/app/stocks/` – intraday stocks (NIFTY 50 + Next 50): 5-minute loader (`tradex.sh stock-load`), IS-1.0 rules (`rules.py`), engine, `stock-backtest`.

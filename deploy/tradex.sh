@@ -58,6 +58,8 @@ case "${1:-help}" in
   dm-load)    script dm_load.py "${@:2}" ;;
   dm-backtest) script dm_backtest.py "${@:2}" && echo "Report: reports/dm_backtest.md (trades: reports/dm_trades.csv)" ;;
   dm-swing)   script dm_swing.py "${@:2}" && echo "Report: reports/dm_swing.md (trades: reports/dm_swing_trades.csv)" ;;
+  dm-paper)   script dm_paper.py "${@:2}" ;;
+  dm-refine)  script dm_refine.py "${@:2}" && echo "Report: reports/dm_refine.md (trades: reports/dm_refine_trades.csv)" ;;
   top5-backtest) script top5_backtest.py "${@:2}" && echo "Report: reports/top5_backtest.md (picks: reports/top5_picks.csv)" ;;
   top5)       script top5_today.py "${@:2}" ;;
   diagnose)   script diagnose_failures.py "${@:2}" && echo "Report: reports/diagnose_failures.md" ;;
@@ -125,9 +127,11 @@ Usage: deploy/tradex.sh <command>
   et-retest    RT-1.0: re-test RL-1.0 (ET ATM sell, 2% trail) Nov 2023 to yesterday + stress grid (after spread-load)
   et-margin    Groww's margin calculator for selling 1 lot of the ATM NIFTY option (no order is placed)
   slippage-report SL-1.0: real bid/ask cost of NIFTY options from the live quotes the signals service reads
-  dm-load      DM-1.0: Groww daily candles for NIFTY 50 stocks + NIFTYBEES since 2015 (resumable)
+  dm-load      DM: Groww daily candles for NIFTY 50 + Next 50 stocks, NIFTYBEES and NIFTY since 2015 (resumable)
   dm-backtest  DM-1.0: daily dip-buy (RSI(2) < 10 above the 200-day average) on NIFTY 50 stocks and NIFTYBEES
   dm-swing     DM-2.0: swing dip-buy on NIFTY 50 stocks (2 x ₹50k, RSI(2) < 5, hold 5-10 days); needs dm-load
+  dm-paper     DM-2.0: the live PAPER dip-buy trades so far (the signals service runs them by itself)
+  dm-refine    DM-2.1: market-filter refinements of DM-2.0, judged on NIFTY 50 AND Next 50 (after dm-load)
   top5-backtest T5-1.0: how often the 09:20 top-5 NIFTY 50 picks rose, vs a random stock, and after costs (after stock-load)
   top5         T5-1.0: show today's top-5 NIFTY 50 morning picks and how they did (--date YYYY-MM-DD)
   diagnose     Read-only: split every backtest's trades into gross edge, slippage and charges (docs/08)

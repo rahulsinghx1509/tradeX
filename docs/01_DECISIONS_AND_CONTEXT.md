@@ -997,3 +997,35 @@ Defaults for Milestone 1: NIFTY + BANKNIFTY; daily + 1-hour timeframes; as much 
   (0.05% a side), split guard and the same seven-check pass bar as DM-1.0. One judged row (DM-W).
 - Command: `tradex.sh dm-swing` (uses the bars `dm-load` already stored) -> reports/dm_swing.md and
   dm_swing_trades.csv. Result pending. A FAIL is recorded, not tuned; a PASS is PAPER first.
+- **Result (RK's server run 2026-12-04): FAIL, 5 of 7 checks.** ~286 trades (Oct 2020 to Dec 2026),
+  net about +₹63.5k (sum of years), average net ₹222 a trade, gross t-stat 3.71, average hold 6.5
+  days; slippage ₹14.0k, charges ₹49.2k (~₹172 a trade = 0.34% of ₹50k, as estimated), so gross
+  ~₹127k (~₹443 a trade, 0.89%). Passes: trades, PF >= 1.10, 2x slippage, without best 5, months up.
+  Fails: max DD >= ₹20k (value not in the screenshot) and every year > 0 (2022 -₹11.6k, 2025 -₹26.2k;
+  2020 +₹9.7k, 2021 +₹21.2k, 2023 +₹10.8k, 2024 +₹44.1k, 2026 +₹15.6k). Worst trade -₹6.9k, best
+  +₹8.8k. 1,409 signals skipped (both slots full), 230 not filled (no open), 0 dropped across splits.
+- Reading: the first rule in the project that is clearly profitable after full costs; the bigger
+  size did what it was meant to (charges 0.51% -> 0.34%) and the longer hold roughly doubled the
+  gross move per trade. It still fails the bar on drawdown and losing years. Caveats: survivorship
+  (today's NIFTY 50 only) flatters a long-only dip buy; long-only in a rising market, so part of the
+  profit may be market beta rather than dip timing (not yet compared with holding NIFTYBEES for the
+  same days); the rules were chosen after seeing DM-1.0. Recorded, not tuned. Next step is RK's call.
+- **2026-12-04 RK: "lets start paper for this"** (DM-2.0 unchanged). `backend/app/dipbuy/live.py`
+  inside the `signals` service, table `dip_trades` (migration 0013): from 15:50 IST it tops up the
+  NIFTY 50 daily bars, decides exits and new buys exactly as the backtest (same indicators, W1-W5,
+  2 x ₹50k, lowest RSI(2) first) and sends ONE plain-text plan; from 09:22 it fills sells then buys
+  at the open (= the 09:15 5-minute bar's open; the backtest used the daily open, which should be
+  the same auction price, NOT_VERIFIED) and sends ONE fills message. Buys get trade numbers in the
+  day's YYYYMMDD-NN sequence; the 15:05 day report (text + picture) lists DM-2.0 trades bought or
+  sold that day and those held. A test walks the live steps day by day and gets exactly the
+  backtest's trades. `tradex.sh dm-paper` shows every PAPER trade and the running total;
+  `DIPBUY_OFF=1` in .env switches it off. Missing daily bar -> no decision for that stock; fewer
+  than 80% of today's bars by 21:00 -> no plan that day. Never orders.
+- **2026-12-04 RK: refine DM-2.0 to pass the two failed checks.** DM-2.1 rules R1-R5 in
+  `backend/app/dipbuy/__init__.py`, written before any run: A = DM-2.0 + market filter (new buys
+  only when NIFTY 50 closes above its 200-day average); B = A with 3 x ₹33k. No stop. Overfitting
+  guard: the fixes were chosen after seeing 2022/2025 lose, so each variant is also run unchanged
+  on the NIFTY Next 50 (never used by a dip-buy test) and passes only if all seven checks pass on
+  BOTH universes. `tradex.sh dm-load` now also loads NIFTY and the Next 50 (resumable), then
+  `tradex.sh dm-refine` (reports/dm_refine.md). Live PAPER stays DM-2.0 until a variant passes and
+  RK approves. Result pending.

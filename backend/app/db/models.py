@@ -548,3 +548,40 @@ class StockPick(Base):
     status: Mapped[str] = mapped_column(String(8))  # OPEN / CLOSED / NO_ENTRY
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DipTrade(Base):
+    """DM-2.0 swing dip-buy, one PAPER long in a NIFTY 50 stock (app/dipbuy/live.py). Never an
+    order. Life: PLANNED (signal after a close) -> OPEN (filled at the next open; gets a trade
+    number in that day's YYYYMMDD-NN sequence) -> EXITING (exit signal after a close) -> CLOSED
+    (filled at the next open). NO_FILL: the planned open was missing or no slot was free.
+    DROPPED: held across a suspected split, never priced (same as the backtest)."""
+
+    __tablename__ = "dip_trades"
+    __table_args__ = (UniqueConstraint("strategy", "symbol", "signal_day", name="uq_dip_trade"),
+                      UniqueConstraint("trade_no", name="uq_dip_trade_no"))
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    trade_no: Mapped[str | None] = mapped_column(String(16))
+    strategy: Mapped[str] = mapped_column(String(16))  # DM-2.0
+    symbol: Mapped[str] = mapped_column(String(32))
+    signal_day: Mapped[date] = mapped_column(Date, index=True)
+    rsi2: Mapped[float] = mapped_column(Price)
+    signal_close: Mapped[float] = mapped_column(Price)
+    status: Mapped[str] = mapped_column(String(8))
+    entry_day: Mapped[date | None] = mapped_column(Date, index=True)
+    entry_price: Mapped[float | None] = mapped_column(Price)  # raw open, before slippage
+    qty: Mapped[int | None] = mapped_column(Integer)
+    exit_signal_day: Mapped[date | None] = mapped_column(Date)
+    exit_reason: Mapped[str | None] = mapped_column(String(8))  # SMA5 / TIME / SPLIT
+    exit_day: Mapped[date | None] = mapped_column(Date, index=True)
+    exit_price: Mapped[float | None] = mapped_column(Price)
+    last_close: Mapped[float | None] = mapped_column(Price)
+    last_close_day: Mapped[date | None] = mapped_column(Date)
+    days_held: Mapped[int | None] = mapped_column(Integer)
+    gross_pnl: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    slippage: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    charges: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    net_pnl: Mapped[float | None] = mapped_column(Numeric(14, 2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

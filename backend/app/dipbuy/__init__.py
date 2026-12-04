@@ -50,6 +50,21 @@ Fixed here before any run; everything not listed is the same as DM-1.0 (D1-D3, D
 - W5 Same seven-check pass bar (D10). The thresholds above are RK's / the textbook's round numbers,
   not fitted; this is one more test on the same data, so a PASS is still PAPER first. A FAIL is
   recorded, not tuned.
+
+DM-2.1 refinement (RK 2026-12-04, after DM-2.0 failed only on max DD and two losing years, 2022
+and 2025). Written down BEFORE any run; exactly two variants, no grid, no further changes:
+- R1 Market filter (both variants): a new buy only if NIFTY 50's own close on the signal day is
+  above its 200-day average (the standard regime filter in the dip-buy literature, aimed at the
+  falling-market years). No NIFTY bar that day -> no buy (missing stays missing). Exits unchanged.
+- R2 Variant A = DM-2.0 + R1 (2 x ₹50k). Variant B = DM-2.0 + R1 with 3 x ₹33,333 (smaller
+  positions so one bad stock hurts less; charges a trade rise a little).
+- R3 No stop loss (stops are known to hurt this family: they sell the low before the bounce).
+- R4 Overfitting guard: the fixes were chosen after seeing which years lost, so a NIFTY 50 pass
+  alone proves little. Each variant is ALSO run, unchanged, on the NIFTY Next 50 stocks, never
+  used by any dip-buy test before. A variant passes only if all seven D10 checks pass on BOTH.
+  DM-2.0 on the Next 50 is shown as a reference (not judged).
+- R5 Live: the PAPER engine keeps running the original DM-2.0. A DM-2.1 variant replaces it only
+  if it passes R4 and RK approves.
 """
 
 from datetime import date
@@ -70,6 +85,11 @@ STOCK_INDEX = "NIFTY 50"
 W_RSI_BELOW = 5.0
 W_HOLD_MIN, W_HOLD_MAX = 5, 10
 W_SLOTS, W_SLOT_RUPEES = 2, 50_000.0
+
+# DM-2.1 refinement
+NIFTY_SYMBOL = "NIFTY"           # daily_bars symbol for the NIFTY 50 index (dm-load)
+NIFTY_GROWW = "NSE-NIFTY"
+R_SLOTS_B, R_SLOT_RUPEES_B = 3, 100_000.0 / 3
 
 # Pass bar
 MIN_TRADES = 60
