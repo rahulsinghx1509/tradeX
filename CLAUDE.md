@@ -104,7 +104,8 @@ Read these before doing any work:
   gross t 3.7, charges 0.34%/trade; fails max DD < ₹20k and every year > 0: 2022 -₹11.6k, 2025 -₹26.2k). First rule profitable after costs. Not tuned.
   RK 2026-12-04: DM-2.0 runs live as PAPER (`backend/app/dipbuy/live.py` in `signals`, table dip_trades, evening plan +
   fills at the next open, in the day report; `tradex.sh dm-paper`, `DIPBUY_OFF=1`). DM-2.1 (A = + NIFTY > SMA200 filter, B = A + 3 x ₹33k)
-  must pass on NIFTY 50 AND Next 50 (`dm-load` then `dm-refine`). Result pending.
+  must pass on NIFTY 50 AND Next 50 (`dm-load` then `dm-refine`). Result 2026-12-04: A FAIL, B FAIL (all rows profitable, PF 1.27-1.64, but max DD
+  ₹24.7k-33.4k > ₹20k; filter cut profit, not DD). DM-2.0 on the unseen Next 50: net +₹1.21L, PF 1.62, every year up, fails only DD. PAPER stays DM-2.0.
 - 👉 Also pending: RK runs `tradex.sh intraday-probe` (Groww 1/5/15-min depth, quote fields, NSE member lists),
   then collect the 100 stocks and show live intraday charts.
 
