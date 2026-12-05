@@ -120,8 +120,18 @@ class ConsoleNotifier:
         print(f"[ALERT - Telegram not configured] picture ({len(png):,} bytes): {caption}")
 
 
-def get_notifier(settings: Settings) -> TelegramNotifier | ConsoleNotifier:
+def get_notifier(settings: Settings):
+    """Every channel that is configured (Telegram, email); the console if none is."""
+    from app.alerts.email import EmailNotifier, MultiNotifier, addresses
+
+    channels: list = []
     if settings.telegram_bot_token and chat_ids(settings.telegram_chat_id):
-        return TelegramNotifier(settings.telegram_bot_token.get_secret_value(),
-                                settings.telegram_chat_id)
-    return ConsoleNotifier()
+        channels.append(TelegramNotifier(settings.telegram_bot_token.get_secret_value(),
+                                         settings.telegram_chat_id))
+    if settings.smtp_user and settings.smtp_password:
+        channels.append(EmailNotifier(settings.smtp_host, settings.smtp_port, settings.smtp_user,
+                                      settings.smtp_password.get_secret_value(),
+                                      addresses(settings.alert_email_to)))
+    if not channels:
+        return ConsoleNotifier()
+    return channels[0] if len(channels) == 1 else MultiNotifier(channels)

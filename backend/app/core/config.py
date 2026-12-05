@@ -52,6 +52,15 @@ class Settings(BaseSettings):
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: str | None = None  # one id, or several separated by commas
 
+    # --- Alerts (email) --------------------------------------------------------
+    # Every alert also goes by email when SMTP_USER and SMTP_PASSWORD are set.
+    # Gmail: SMTP_PASSWORD is a 16-letter app password, never the account password.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465  # 465 = SSL; 587 = STARTTLS
+    smtp_user: str | None = None  # the sending address, e.g. a Gmail account just for alerts
+    smtp_password: SecretStr | None = None
+    alert_email_to: str | None = None  # one address or several, comma separated; blank = SMTP_USER
+
     # --- Collector (the always-on process) -----------------------------------
     collector_interval_minutes: int = Field(default=5, ge=1, le=60)
 
